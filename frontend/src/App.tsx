@@ -4,8 +4,6 @@ import { useAuthStore } from "./store/auth.store"
 import { initializeAuth } from "./services/auth.service"
 import { useEffect } from 'react'
 
-import './App.css'
-
 function App() {
   const { isAuthenticated, isInitialized } = useAuthStore()
 
