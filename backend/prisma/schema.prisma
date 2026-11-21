@@ -115,17 +115,20 @@ model Option {
 model Response {
   id           String           @id @default(uuid())
   respondentId String?
+  voterToken   String?
   pollId       String
 
   createdAt    DateTime         @default(now())
 
-  respondent   User?            @relation(fields: [respondentId], references: [id])
+  respondent   User?            @relation(fields: [respondentId], references: [id], onDelete: Cascade)
   poll         Poll             @relation(fields: [pollId], references: [id], onDelete: Cascade)
   answers      ResponseAnswer[]
 
   @@index([pollId])
   @@index([respondentId])
+  @@index([voterToken])
   @@unique([pollId, respondentId])
+  @@unique([pollId, voterToken])
 }
 
 
@@ -140,8 +143,8 @@ model ResponseAnswer {
   createdAt  DateTime  @default(now())
 
   response   Response  @relation(fields: [responseId], references: [id], onDelete: Cascade)
-  question   Question  @relation(fields: [questionId], references: [id])
-  option     Option?   @relation(fields: [optionId], references: [id])
+  question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  option     Option?   @relation(fields: [optionId], references: [id], onDelete: Cascade)
 
   @@index([responseId])
   @@index([questionId])

@@ -6,13 +6,13 @@ import { emitPollVoteUpdate } from "./response.socket.js";
 const submitPollResponse = async ({
     pollId,
     userId,
+    voterToken,
     answers,
 }: SubmitPollResponseParams) => {
-    try {
-        // 1. Verify pollId is provided
-        if (!pollId) {
-            throw new ApiError(400, "Poll ID is required");
-        }
+    // 1. Verify pollId is provided
+    if (!pollId) {
+        throw new ApiError(400, "Poll ID is required");
+    }
 
         // 2. Fetch poll with its questions and options
         const poll = await prisma.poll.findUnique({
@@ -54,7 +54,21 @@ const submitPollResponse = async ({
                 throw new ApiError(400, "You have already voted on this poll");
             }
         } else {
-            userId = null
+            userId = null;
+
+            // Check if this anonymous voter token has already voted on this poll
+            if (voterToken) {
+                const alreadyVoted = await prisma.response.findFirst({
+                    where: {
+                        pollId,
+                        voterToken,
+                    },
+                });
+
+                if (alreadyVoted) {
+                    throw new ApiError(400, "You have already voted on this poll");
+                }
+            }
         }
 
         // 5. Validate submitted questions & options
@@ -123,6 +137,7 @@ const submitPollResponse = async ({
                 data: {
                     pollId,
                     respondentId: userId ?? null,
+                    voterToken: poll.responseMode === "ANONYMOUS" ? voterToken ?? null : null,
                     answers: {
                         create: answersToCreate.map((ans) => ({
                             questionId: ans.questionId,
@@ -160,25 +175,14 @@ const submitPollResponse = async ({
             id: createdResponse.id,
             pollId: createdResponse.pollId,
             respondentId: createdResponse.respondentId,
+            voterToken: createdResponse.voterToken,
             createdAt: createdResponse.createdAt,
             answers: createdResponse.answers.map((ans) => ({
                 questionId: ans.questionId,
                 optionId: ans.optionId,
             })),
         };
-    } catch (error: any) {
-        if (error instanceof ApiError) {
-            throw error;
-        }
-        // Handle database unique constraint violation (race condition / duplicate vote)
-        if (error?.code === "P2002") {
-            throw new ApiError(400, "You have already voted on this poll");
-        }
-        throw new ApiError(
-            500,
-            error instanceof Error ? error.message : "Failed to submit poll response"
-        );
-    }
 };
 
 export { submitPollResponse };
+ 

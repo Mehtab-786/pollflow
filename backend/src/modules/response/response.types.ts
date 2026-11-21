@@ -6,6 +6,7 @@ export interface SubmitAnswerInput {
 export interface SubmitPollResponseParams {
     pollId: string;
     userId?: string | null;
+    voterToken?: string | null;
     answers: SubmitAnswerInput[];
 }
 

@@ -23,7 +23,7 @@ const optionalAuthenticateUser = async (
     try {
         let decoded: any = verifyAccessToken(token);
 
-        if (decoded || typeof decoded !== "string" && decoded.id) {
+        if (decoded && typeof decoded !== "string" && decoded.id) {
             req.userId = decoded.id;
         }
     } catch {
