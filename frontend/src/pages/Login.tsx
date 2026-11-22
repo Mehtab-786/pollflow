@@ -29,30 +29,33 @@ export default function Login() {
                 toast.success(`Welcome back, ${data.username}!`)
                 navigate({ to: (returnTo || '/') as any })
             }
-        } catch (err) {
-            setError('Invalid Email or password')
-            // toast.error('Invalid Email or password')
+        } catch (err: any) {
+            const errorMessage =
+                err?.response?.data?.message ||
+                err?.message ||
+                'Invalid email or password'
+            setError(errorMessage)
         } finally {
             setIsLoading(false)
         }
     }
 
     return (
-        <div className="login-page">
-            <form onSubmit={handleSubmit} className="login-card">
-                <div className="login-header">
-                    <h1 className="login-title">Sign In</h1>
-                    <p className="login-subtitle">Welcome back! Please enter your details</p>
+        <div className="auth-page">
+            <form onSubmit={handleSubmit} className="auth-card">
+                <div className="auth-header">
+                    <h1 className="auth-title">Sign In</h1>
+                    <p className="auth-subtitle">Welcome back! Please enter your details</p>
                 </div>
 
                 {error && (
-                    <div className="login-error">
+                    <div className="auth-error">
                         {error}
                     </div>
                 )}
 
-                <div className="login-field">
-                    <label htmlFor="email" className="login-label">
+                <div className="auth-field">
+                    <label htmlFor="email" className="auth-label">
                         Email
                     </label>
                     <input
@@ -61,13 +64,13 @@ export default function Login() {
                         value={email}
                         placeholder="Enter your email"
                         onChange={(e) => setEmail(e.target.value)}
-                        className="login-input"
+                        className="auth-input"
                         required
                     />
                 </div>
 
-                <div className="login-field">
-                    <label htmlFor="password" className="login-label">
+                <div className="auth-field">
+                    <label htmlFor="password" className="auth-label">
                         Password
                     </label>
                     <input
@@ -76,7 +79,7 @@ export default function Login() {
                         value={password}
                         placeholder="••••••••"
                         onChange={(e) => setPassword(e.target.value)}
-                        className="login-input"
+                        className="auth-input"
                         required
                     />
                 </div>
@@ -84,7 +87,7 @@ export default function Login() {
                 <button
                     type="submit"
                     disabled={isLoading}
-                    className="login-btn-primary"
+                    className="auth-btn-primary"
                 >
                     {isLoading ? 'Signing in...' : 'Sign In'}
                 </button>
@@ -92,7 +95,7 @@ export default function Login() {
                 <button
                     type="button"
                     onClick={() => navigate({ to: '/register', search: returnTo ? { returnTo } : undefined })}
-                    className="login-btn-secondary"
+                    className="auth-btn-secondary"
                 >
                     Don't have an account? Sign Up
                 </button>

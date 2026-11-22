@@ -30,8 +30,12 @@ export default function Register() {
                 toast.success(`Account created successfully! Welcome, ${data.username}!`)
                 navigate({ to: (returnTo || '/') as any })
             }
-        } catch (err) {
-            setError('Registration failed. Please check your credentials.')
+        } catch (err: any) {
+            const errorMessage =
+                err?.response?.data?.message ||
+                err?.message ||
+                'Registration failed. Please check your credentials.'
+            setError(errorMessage)
         } finally {
             setIsLoading(false)
         }

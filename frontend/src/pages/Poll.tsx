@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getPollById } from '../services/poll.service'
 import { useAuthStore } from '../store/auth.store'
 import '../styles/poll.styles.css'
 import { submitPollResponse } from '../services/response.service'
 import { toast } from 'sonner'
+import PollResultsBreakdown from '../components/PollResultsBreakdown'
 import type { PollData } from '../types/poll.types'
 
 
@@ -13,15 +15,61 @@ export default function Poll() {
     const { pollId } = useParams({ from: '/polls/$pollId' })
     const navigate = useNavigate()
     const { isAuthenticated } = useAuthStore()
+    const queryClient = useQueryClient()
 
     const [viewMode, setViewMode] = useState<'questions' | 'result'>('questions')
-    const [poll, setPoll] = useState<PollData | null>(null)
-    const [loading, setLoading] = useState<boolean>(true)
-    const [error, setError] = useState<string | null>(null)
     const [copied, setCopied] = useState<boolean>(false)
     const [answers, setAnswers] = useState<Record<string, string[]>>({})
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
     const [isSubmitted, setIsSubmitted] = useState<boolean>(false)
+
+    const {
+        data: poll,
+        isPending: loading,
+        error: queryError,
+        refetch,
+    } = useQuery({
+        queryKey: ['poll', pollId],
+        queryFn: async () => {
+            const res = await getPollById(pollId)
+            const data: PollData = res?.data?.poll || res?.poll || res
+            return data
+        },
+        enabled: Boolean(pollId),
+    })
+
+    const error = queryError
+        ? ((queryError as any)?.response?.data?.message || (queryError as Error).message || 'Failed to load poll')
+        : null
+
+    useEffect(() => {
+        if (!poll) return
+
+        // If creator, automatically redirect to dedicated Analytics dashboard
+        if (poll.isCreator) {
+            navigate({
+                to: '/analytics/$pollId',
+                params: { pollId },
+            })
+            return
+        }
+
+        // If authenticated response mode and user is not logged in, redirect to login
+        if (poll.responseMode === 'AUTHENTICATED' && !isAuthenticated) {
+            navigate({
+                to: '/login',
+                search: { returnTo: `/polls/${pollId}` },
+            })
+            return
+        }
+
+        // If expired, show read-only result view (for non-owner)
+        if (poll.isExpired) {
+            setViewMode('result')
+        } else {
+            setViewMode('questions')
+        }
+    }, [poll, isAuthenticated, pollId, navigate])
 
     const handleSubmitResponse = async () => {
         if (!pollId || !poll) return
@@ -51,6 +99,7 @@ export default function Poll() {
 
             if (res.success) {
                 setIsSubmitted(true)
+                queryClient.invalidateQueries({ queryKey: ['poll', pollId] })
             }
         } catch (error: any) {
             console.error(error)
@@ -79,52 +128,6 @@ export default function Poll() {
         })
     }
 
-    const fetchPoll = async () => {
-        if (!pollId) return
-        try {
-            setLoading(true)
-            setError(null)
-            const res = await getPollById(pollId)
-            const data: PollData = res?.data?.poll || res?.poll || res
-
-            setPoll(data)
-
-            // If creator, automatically redirect to dedicated Analytics dashboard
-            if (data.isCreator) {
-                navigate({
-                    to: '/analytics/$pollId',
-                    params: { pollId },
-                })
-                return
-            }
-
-            // If authenticated response mode and user is not logged in, redirect to login
-            if (data.responseMode === 'AUTHENTICATED' && !isAuthenticated) {
-                navigate({
-                    to: '/login',
-                    search: { returnTo: `/polls/${pollId}` }
-                })
-                return
-            }
-
-            // If expired, show read-only result view (for non-owner)
-            if (data.isExpired) {
-                setViewMode('result')
-            } else {
-                setViewMode('questions')
-            }
-        } catch (err: any) {
-            console.error('Failed to fetch poll:', err)
-            setError(err?.response?.data?.message || err?.message || 'Failed to load poll')
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    useEffect(() => {
-        fetchPoll()
-    }, [pollId, isAuthenticated])
-
 
 
     const handleCopyLink = () => {
@@ -152,7 +155,7 @@ export default function Poll() {
                 <div className="poll-error-box">
                     <h3>Unable to Load Poll</h3>
                     <p>{error || 'Poll not found or unavailable'}</p>
-                    <button className="poll-retry-btn" onClick={fetchPoll}>
+                    <button className="poll-retry-btn" onClick={() => refetch()}>
                         Try Again
                     </button>
                 </div>
@@ -278,80 +281,7 @@ export default function Poll() {
                 )}
 
                 {/* Results Section */}
-                <div className="results-section-header">
-                    <h2 className="results-section-title">Results Breakdown</h2>
-                    <span className="results-count-pill">
-                        {poll.questions.length} {poll.questions.length === 1 ? 'Question' : 'Questions'}
-                    </span>
-                </div>
-
-                <div className="results-questions-grid">
-                    {poll.questions.map((q) => {
-                        const questionTotalVotes = q.options.reduce(
-                            (sum, opt) => sum + (opt.votesCount || 0),
-                            0
-                        )
-                        const maxVotes = Math.max(...q.options.map((opt) => opt.votesCount || 0))
-
-                        return (
-                            <div key={q.id} className="result-question-card">
-                                <div className="result-question-header">
-                                    <div className="result-question-title-box">
-                                        <span className="result-q-position">Q{q.position}</span>
-                                        <h3 className="result-q-text">{q.question}</h3>
-                                    </div>
-                                    <div className="result-q-meta">
-                                        <span className="result-chip">
-                                            {q.selectionMode === 'MULTIPLE' ? 'Multi-select' : 'Single-select'}
-                                        </span>
-                                        <span className="result-votes-total">
-                                            {questionTotalVotes} {questionTotalVotes === 1 ? 'vote' : 'votes'}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="result-options-list">
-                                    {q.options.map((opt) => {
-                                        const count = opt.votesCount || 0
-                                        const pct =
-                                            questionTotalVotes > 0
-                                                ? Math.round((count / questionTotalVotes) * 100)
-                                                : 0
-                                        const isLeading = count === maxVotes && maxVotes > 0
-
-                                        return (
-                                            <div
-                                                key={opt.id}
-                                                className={`result-option-row ${isLeading ? 'leading-option' : ''}`}
-                                            >
-                                                <div
-                                                    className="result-progress-fill"
-                                                    style={{ width: `${pct}%` }}
-                                                />
-                                                <div className="result-option-content">
-                                                    <div className="result-option-left">
-                                                        <span className="result-option-text">{opt.text}</span>
-                                                        {isLeading && (
-                                                            <span className="leading-badge">
-                                                                ★ Top
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="result-option-right">
-                                                        <span className="result-vote-count">
-                                                            {count} {count === 1 ? 'vote' : 'votes'}
-                                                        </span>
-                                                        <span className="result-percentage">{pct}%</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )
-                                    })}
-                                </div>
-                            </div>
-                        )
-                    })}
-                </div>
+                <PollResultsBreakdown questions={poll.questions} />
             </div>
         )
     }

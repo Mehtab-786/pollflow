@@ -69,6 +69,8 @@ export interface PublishedPollCardProps {
 export type QuestionCardProps = {
     form: any;
     index: number;
+    onRemove?: () => void;
+    canRemove?: boolean;
 };
 
 
@@ -113,6 +115,29 @@ export interface OptionData {
     id: string
     text: string
     votesCount?: number
+    votes?: number
+}
+
+export interface ResultOption {
+    id: string
+    text: string
+    votes?: number
+    votesCount?: number
+    percentage?: number
+}
+
+export interface ResultQuestion {
+    id: string
+    question: string
+    position: number
+    selectionMode: string
+    options: (ResultOption | OptionData | AnalyticsOption)[]
+}
+
+export interface PollResultsBreakdownProps {
+    questions: (ResultQuestion | QuestionData | AnalyticsQuestion)[]
+    title?: string
+    leadingBadgeText?: string
 }
 
 export interface QuestionData {

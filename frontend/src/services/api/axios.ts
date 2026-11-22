@@ -32,6 +32,7 @@ const isAuthEndpoint = (url?: string): boolean => {
         "/auth/register",
         "/auth/refresh",
         "/auth/logout",
+        "/auth/me"
     ].some((endpoint) => url.includes(endpoint));
 };
 

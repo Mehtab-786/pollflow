@@ -1,21 +1,17 @@
 /* ── Common Authentication (Login & Register) Styling ────────────────────────── */
 
-.auth-page,
-.login-page,
-.register-page {
+.auth-page {
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 100vh;
   padding: 32px 16px;
   background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: inherit;
   box-sizing: border-box;
 }
 
-.auth-card,
-.login-card,
-.register-card {
+.auth-card {
   width: 100%;
   max-width: 420px;
   padding: 36px 32px;
@@ -38,27 +34,12 @@
   }
 }
 
-@keyframes loginFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.auth-header,
-.login-header,
-.register-header {
+.auth-header {
   text-align: center;
   margin-bottom: 24px;
 }
 
-.auth-title,
-.login-title,
-.register-title {
+.auth-title {
   font-size: 24px;
   font-weight: 700;
   color: #0f172a;
@@ -66,17 +47,13 @@
   letter-spacing: -0.02em;
 }
 
-.auth-subtitle,
-.login-subtitle,
-.register-subtitle {
+.auth-subtitle {
   font-size: 14px;
   color: #64748b;
   margin: 0;
 }
 
-.auth-error,
-.login-error,
-.register-error {
+.auth-error {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -90,17 +67,13 @@
   margin-bottom: 20px;
 }
 
-.auth-field,
-.login-field,
-.register-field {
+.auth-field {
   display: flex;
   flex-direction: column;
   margin-bottom: 18px;
 }
 
-.auth-label,
-.login-label,
-.register-label {
+.auth-label {
   font-size: 13.5px;
   font-weight: 600;
   color: #334155;
@@ -108,9 +81,7 @@
   letter-spacing: -0.01em;
 }
 
-.auth-input,
-.login-input,
-.register-input {
+.auth-input {
   width: 100%;
   height: 44px;
   padding: 0 14px;
@@ -125,30 +96,22 @@
   transition: all 0.2s ease-in-out;
 }
 
-.auth-input::placeholder,
-.login-input::placeholder,
-.register-input::placeholder {
+.auth-input::placeholder {
   color: #94a3b8;
 }
 
-.auth-input:hover,
-.login-input:hover,
-.register-input:hover {
+.auth-input:hover {
   border-color: #94a3b8;
   background-color: #ffffff;
 }
 
-.auth-input:focus,
-.login-input:focus,
-.register-input:focus {
+.auth-input:focus {
   background-color: #ffffff;
   border-color: #6366f1;
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
-.auth-btn-primary,
-.login-btn-primary,
-.register-btn-primary {
+.auth-btn-primary {
   width: 100%;
   height: 44px;
   margin-top: 6px;
@@ -167,31 +130,23 @@
   transition: all 0.2s ease;
 }
 
-.auth-btn-primary:hover:not(:disabled),
-.login-btn-primary:hover:not(:disabled),
-.register-btn-primary:hover:not(:disabled) {
+.auth-btn-primary:hover:not(:disabled) {
   background-color: #1e293b;
   transform: translateY(-1px);
   box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);
 }
 
-.auth-btn-primary:active:not(:disabled),
-.login-btn-primary:active:not(:disabled),
-.register-btn-primary:active:not(:disabled) {
+.auth-btn-primary:active:not(:disabled) {
   transform: translateY(0);
 }
 
-.auth-btn-primary:disabled,
-.login-btn-primary:disabled,
-.register-btn-primary:disabled {
+.auth-btn-primary:disabled {
   background-color: #94a3b8;
   cursor: not-allowed;
   opacity: 0.7;
 }
 
-.auth-btn-secondary,
-.login-btn-secondary,
-.register-btn-secondary {
+.auth-btn-secondary {
   width: 100%;
   height: 44px;
   margin-top: 12px;
@@ -209,16 +164,12 @@
   transition: all 0.2s ease;
 }
 
-.auth-btn-secondary:hover,
-.login-btn-secondary:hover,
-.register-btn-secondary:hover {
+.auth-btn-secondary:hover {
   background-color: #f8fafc;
   color: #0f172a;
   border-color: #cbd5e1;
 }
 
-.auth-btn-secondary:active,
-.login-btn-secondary:active,
-.register-btn-secondary:active {
+.auth-btn-secondary:active {
   background-color: #f1f5f9;
 }

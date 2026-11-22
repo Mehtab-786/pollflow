@@ -35,22 +35,32 @@ export default function CreateQuestions({
                 <div className="questions-list">
                     <form.Field
                         name="questions"
-                        children={(field: any) => (
-                            <>
-                                {field.state.meta.errors.map((error: any, i: number) => (
-                                    <div key={i} className="error" style={{ marginBottom: "12px" }}>
-                                        {typeof error === "string" ? error : error?.message}
-                                    </div>
-                                ))}
-                                {field.state.value.map((_: any, index: number) => (
-                                    <QuestionCard
-                                        key={index}
-                                        form={form}
-                                        index={index}
-                                    />
-                                ))}
-                            </>
-                        )}
+                        mode="array"
+                        children={(field: any) => {
+                            const questions = field.state.value || [];
+                            const handleRemoveQuestion = (idx: number) => {
+                                field.removeValue(idx);
+                            };
+
+                            return (
+                                <>
+                                    {field.state.meta.errors.map((error: any, i: number) => (
+                                        <div key={i} className="error" style={{ marginBottom: "12px" }}>
+                                            {typeof error === "string" ? error : error?.message}
+                                        </div>
+                                    ))}
+                                    {questions.map((_: any, index: number) => (
+                                        <QuestionCard
+                                            key={index}
+                                            form={form}
+                                            index={index}
+                                            onRemove={() => handleRemoveQuestion(index)}
+                                            canRemove={questions.length > 1}
+                                        />
+                                    ))}
+                                </>
+                            );
+                        }}
                     />
                 </div>
 

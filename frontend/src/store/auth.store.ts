@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { AuthContext } from '../types/auth.types'
+import { socket } from '../socket/socket'
 
 export const useAuthStore = create<AuthContext>()(
     persist(
@@ -14,11 +15,16 @@ export const useAuthStore = create<AuthContext>()(
                 isAuthenticated: true,
                 isInitialized: true,
             }),
-            logout: () => set({
-                user: null,
-                isAuthenticated: false,
-                isInitialized: true,
-            }),
+            logout: () => {
+                if (socket.connected) {
+                    socket.disconnect()
+                }
+                set({
+                    user: null,
+                    isAuthenticated: false,
+                    isInitialized: true,
+                })
+            },
             setInitialized: (isInitialized) => set({ isInitialized }),
         }),
         {

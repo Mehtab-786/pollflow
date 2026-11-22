@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getPollAnalytics } from '../services/poll.service'
 import { refreshAuthToken } from '../services/api/axios'
 import { socket } from '../socket/socket'
+import PollResultsBreakdown from '../components/PollResultsBreakdown'
 import '../styles/poll.styles.css'
 import type { AnalyticsData } from '../types/poll.types'
 
@@ -10,40 +12,46 @@ import type { AnalyticsData } from '../types/poll.types'
 export default function Analytics() {
     const { pollId } = useParams({ from: '/_app/_authenticated/analytics/$pollId' })
     const navigate = useNavigate()
+    const queryClient = useQueryClient()
 
-    const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
-    const [loading, setLoading] = useState<boolean>(true)
-    const [error, setError] = useState<string | null>(null)
     const [copied, setCopied] = useState<boolean>(false)
     const [isLiveConnected, setIsLiveConnected] = useState<boolean>(() => socket.connected)
 
-    const fetchAnalytics = async () => {
-        if (!pollId) return
-        try {
-            setLoading(true)
-            setError(null)
+    const {
+        data: analytics,
+        isPending: loading,
+        error: queryError,
+        refetch,
+    } = useQuery({
+        queryKey: ['poll-analytics', pollId],
+        queryFn: async () => {
             const res = await getPollAnalytics(pollId)
             const data: AnalyticsData = res?.data?.analytics || res?.analytics || res
-            setAnalytics(data)
-        } catch (err: any) {
-            console.error('Failed to fetch poll analytics:', err)
-            setError(err?.response?.data?.message || err?.message || 'Failed to load poll analytics')
-        } finally {
-            setLoading(false)
-        }
-    }
+            return data
+        },
+        enabled: Boolean(pollId),
+    })
 
-    useEffect(() => {
-        fetchAnalytics()
-    }, [pollId])
+    const error = queryError
+        ? ((queryError as any)?.response?.data?.message || (queryError as Error).message || 'Failed to load poll analytics')
+        : null
 
     useEffect(() => {
         if (!pollId) return
+
+        // Helper to join room with acknowledgement confirmation
+        const joinRoom = () => {
+            socket.emit('join_poll_analytics', { pollId }, (response?: { success: boolean; message: string }) => {
+                if (response?.success) {
+                    setIsLiveConnected(true)
+                }
+            })
+        }
 
         const handleConnect = () => {
             setIsLiveConnected(true)
             // Re-join the analytics room on initial connect and every reconnect
-            socket.emit('join_poll_analytics', { pollId })
+            joinRoom()
         }
 
         const handleDisconnect = () => {
@@ -52,13 +60,14 @@ export default function Analytics() {
 
         const handleConnectError = async (err: Error) => {
             setIsLiveConnected(false)
-            console.error('Socket connection failed:', err.message)
+            console.error('Socket connection error:', err.message)
 
-            // If handshake failed due to expired/missing token, refresh token and retry connecting
+            // If handshake failed due to expired/missing token, refresh token in background.
+            // Do NOT call socket.connect() here to prevent reconnection storms.
+            // Socket.io client's built-in reconnection will automatically retry with the renewed token.
             if (err.message?.includes('Unauthorized') || err.message?.includes('expired') || err.message?.includes('token')) {
                 try {
                     await refreshAuthToken()
-                    socket.connect()
                 } catch {
                     // Refresh token invalid or expired; refreshAuthToken automatically logs user out
                 }
@@ -70,13 +79,13 @@ export default function Analytics() {
         socket.on('connect_error', handleConnectError)
 
         if (socket.connected) {
-            socket.emit('join_poll_analytics', { pollId })
+            joinRoom()
         } else {
             socket.connect()
         }
 
         const handleAnalyticsUpdate = (data: any) => {
-            setAnalytics((prev) => {
+            queryClient.setQueryData<AnalyticsData>(['poll-analytics', pollId], (prev) => {
                 if (!prev) return prev
 
                 // Tally increments for options from answers in this vote
@@ -135,7 +144,6 @@ export default function Analytics() {
             socket.off('connect_error', handleConnectError)
             socket.off('poll:analytics_update', handleAnalyticsUpdate)
             socket.emit('leave_poll_analytics', { pollId })
-            socket.disconnect()
         }
     }, [pollId])
 
@@ -166,7 +174,7 @@ export default function Analytics() {
                     <h3>Unable to Load Analytics</h3>
                     <p>{error || 'Poll not found or unauthorized'}</p>
                     <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '14px' }}>
-                        <button className="poll-retry-btn" onClick={fetchAnalytics}>
+                        <button className="poll-retry-btn" onClick={() => refetch()}>
                             Try Again
                         </button>
                         <button
@@ -322,81 +330,11 @@ export default function Analytics() {
                 </div>
             </div>
 
-            {/* Results Section */}
-            <div className="results-section-header">
-                <h2 className="results-section-title">Question Breakdown</h2>
-                <span className="results-count-pill">
-                    {analytics.questions.length} {analytics.questions.length === 1 ? 'Question' : 'Questions'}
-                </span>
-            </div>
-
-            <div className="results-questions-grid">
-                {analytics.questions.map((q) => {
-                    const questionTotalVotes = q.options.reduce(
-                        (sum, opt) => sum + (opt.votesCount || opt.votes || 0),
-                        0
-                    )
-                    const maxVotes = Math.max(...q.options.map((opt) => opt.votesCount || opt.votes || 0))
-
-                    return (
-                        <div key={q.id} className="result-question-card">
-                            <div className="result-question-header">
-                                <div className="result-question-title-box">
-                                    <span className="result-q-position">Q{q.position}</span>
-                                    <h3 className="result-q-text">{q.question}</h3>
-                                </div>
-                                <div className="result-q-meta">
-                                    <span className="result-chip">
-                                        {q.selectionMode === 'MULTIPLE' ? 'Multi-select' : 'Single-select'}
-                                    </span>
-                                    <span className="result-votes-total">
-                                        {questionTotalVotes} {questionTotalVotes === 1 ? 'vote' : 'votes'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="result-options-list">
-                                {q.options.map((opt) => {
-                                    const count = opt.votesCount || opt.votes || 0
-                                    const pct =
-                                        questionTotalVotes > 0
-                                            ? Math.round((count / questionTotalVotes) * 100)
-                                            : 0
-                                    const isLeading = count === maxVotes && maxVotes > 0
-
-                                    return (
-                                        <div
-                                            key={opt.id}
-                                            className={`result-option-row ${isLeading ? 'leading-option' : ''}`}
-                                        >
-                                            <div
-                                                className="result-progress-fill"
-                                                style={{ width: `${pct}%` }}
-                                            />
-                                            <div className="result-option-content">
-                                                <div className="result-option-left">
-                                                    <span className="result-option-text">{opt.text}</span>
-                                                    {isLeading && (
-                                                        <span className="leading-badge">
-                                                            ★ Leading
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="result-option-right">
-                                                    <span className="result-vote-count">
-                                                        {count} {count === 1 ? 'vote' : 'votes'}
-                                                    </span>
-                                                    <span className="result-percentage">{pct}%</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        </div>
-                    )
-                })}
-            </div>
+            {/* Question Breakdown */}
+            <PollResultsBreakdown
+                questions={analytics.questions}
+                title="Question Breakdown"
+            />
         </div>
     )
 }
