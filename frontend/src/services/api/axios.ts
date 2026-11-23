@@ -7,7 +7,7 @@ interface CustomRequestConfig extends InternalAxiosRequestConfig {
 
 export const apiClient = axios.create({
     baseURL: import.meta.env.VITE_BASE_URL || "http://localhost:5000/api/v1",
-    timeout: 10000,
+    timeout: 30000,
     withCredentials: true,
     headers: {
         "Content-Type": "application/json",
@@ -31,8 +31,7 @@ const isAuthEndpoint = (url?: string): boolean => {
         "/auth/login",
         "/auth/register",
         "/auth/refresh",
-        "/auth/logout",
-        "/auth/me"
+        "/auth/logout"
     ].some((endpoint) => url.includes(endpoint));
 };
 
@@ -43,10 +42,12 @@ export const refreshAuthToken = async (): Promise<void> => {
     if (!refreshPromise) {
         refreshPromise = (async () => {
             try {
-                await apiClient.post("/auth/refresh");
-            } catch (err) {
-                // If refresh token is expired or invalid, log user out
-                useAuthStore.getState().logout();
+                await apiClient.post("/auth/refresh", null, { timeout: 30000 });
+            } catch (err: any) {
+                // Only log out if refresh token is rejected as unauthorized (expired, revoked, or missing)
+                if (err.response?.status === 401 || err.response?.status === 403) {
+                    useAuthStore.getState().logout();
+                }
                 throw err;
             } finally {
                 refreshPromise = null;

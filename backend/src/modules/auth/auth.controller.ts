@@ -1,27 +1,20 @@
 import { sendResponse } from '../../common/utils/APIResponse.utils.js';
 import type { Request, Response } from "express";
-import * as authService from './auth.service.js'
-import { ACCESS_TOKEN_MAX_AGE, cookieOptions, REFRESH_TOKEN_MAX_AGE } from '../../common/constants/contant.js';
-
-
-const setAuthCookies = (res: Response, accessToken: string, refreshToken: string) => {
-    res.cookie("accessToken", accessToken, { ...cookieOptions, maxAge: ACCESS_TOKEN_MAX_AGE });
-    res.cookie("refreshToken", refreshToken, { ...cookieOptions, maxAge: REFRESH_TOKEN_MAX_AGE });
-};
+import * as authService from './auth.service.js';
+import { setAuthCookies, clearAuthCookies } from '../../common/utils/cookie.utils.js';
 
 const register = async (req: Request, res: Response) => {
-
     const { user, accessToken, refreshToken } = await authService.register(req.body);
 
-    setAuthCookies(res, accessToken, refreshToken)
+    setAuthCookies(res, accessToken, refreshToken);
 
-    sendResponse(res, 201, 'Registration successful', user)
+    sendResponse(res, 201, 'Registration successful', user);
 };
 
 const login = async (req: Request, res: Response) => {
     const { user, accessToken, refreshToken } = await authService.login(req.body);
 
-    setAuthCookies(res, accessToken, refreshToken)
+    setAuthCookies(res, accessToken, refreshToken);
     return sendResponse(
         res,
         200,
@@ -38,15 +31,13 @@ const refresh = async (req: Request, res: Response) => {
     const { accessToken, refreshToken } = await authService.refresh(token);
 
     // 3. Set updated cookies
-    setAuthCookies(res, accessToken, refreshToken)
+    setAuthCookies(res, accessToken, refreshToken);
 
     return sendResponse(res, 200, "Token refreshed successfully", null);
 };
 
 const logout = async (req: Request, res: Response) => {
-
-    res.clearCookie("accessToken", cookieOptions);
-    res.clearCookie("refreshToken", cookieOptions);
+    clearAuthCookies(res);
 
     return sendResponse(res, 200, "Logout successful", null);
 };
@@ -57,4 +48,3 @@ const me = async (req: Request, res: Response) => {
 };
 
 export { register, login, logout, refresh, me };
-
