@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { AlertCircle, Monitor } from 'lucide-react'
 import { getAllPublishedPolls } from '../services/poll.service'
 import PublishedPollCard from '../components/PublishedPollCard'
 import type { PublishedPoll } from '../types/poll.types'
@@ -56,26 +57,13 @@ export default function PublishedPolls() {
                     </div>
                     <div className="published-polls-title-group">
                         <h1>Published Polls</h1>
-                        <p>Explore expired polls and view finalized voting outcomes from the PollFlow community.</p>
+                        <p>Explore active community polls to vote on and review finalized results from expired polls.</p>
                     </div>
                 </header>
 
                 <div className="published-error-card" role="alert">
                     <div className="published-error-icon" aria-hidden="true">
-                        <svg
-                            width="26"
-                            height="26"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <circle cx="12" cy="12" r="10" />
-                            <line x1="12" y1="8" x2="12" y2="12" />
-                            <line x1="12" y1="16" x2="12.01" y2="16" />
-                        </svg>
+                        <AlertCircle size={26} strokeWidth={2.2} />
                     </div>
                     <h2 className="empty-title">Failed to Load Published Polls</h2>
                     <p className="empty-subtitle">
@@ -108,7 +96,7 @@ export default function PublishedPolls() {
                 <div className="published-polls-title-group">
                     <h1>Published Polls</h1>
                     <p>
-                        Browse expired community polls, explore public opinions, and inspect verified voting results.
+                        Explore active community polls to vote on and inspect verified results from expired polls.
                     </p>
                 </div>
             </header>
@@ -117,24 +105,11 @@ export default function PublishedPolls() {
             {polls.length === 0 ? (
                 <div className="published-empty-card">
                     <div className="empty-icon-circle" aria-hidden="true">
-                        <svg
-                            width="28"
-                            height="28"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                            <line x1="8" y1="21" x2="16" y2="21" />
-                            <line x1="12" y1="17" x2="12" y2="21" />
-                        </svg>
+                        <Monitor size={28} strokeWidth={2} />
                     </div>
                     <h2 className="empty-title">No Published Polls Yet</h2>
                     <p className="empty-subtitle">
-                        When expired polls are published by their creators to show results to the public, they will appear here.
+                        When creators publish polls to the public, active and expired polls will appear here.
                     </p>
                 </div>
             ) : (

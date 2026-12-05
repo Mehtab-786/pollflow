@@ -1,6 +1,6 @@
-# 🗳️ PollFlow Backend
+# 🗳️ Askello Backend
 
-The backend engine for **PollFlow**, a real-time polling and quiz platform. Built with **Node.js**, **Express**, **TypeScript**, **PostgreSQL**, **Prisma ORM**, and **Socket.io**.
+The backend engine for **Askello**, a real-time polling and quiz platform. Built with **Node.js**, **Express**, **TypeScript**, **PostgreSQL**, **Prisma ORM**, and **Socket.io**.
 
 ---
 
@@ -160,7 +160,7 @@ The server will start at `http://localhost:5000`.
 
 ## ⚡ Real-Time WebSocket Architecture
 
-PollFlow uses **Socket.io** with a room-based pub/sub architecture. Only creators viewing the analytics dashboard connect to WebSockets, saving significant server bandwidth.
+Askello uses **Socket.io** with a room-based pub/sub architecture. Only creators viewing the analytics dashboard connect to WebSockets, saving significant server bandwidth.
 
 ### 1. Connection & Handshake Authentication
 When connecting, the client passes their access token in `auth.token` or via cookies:

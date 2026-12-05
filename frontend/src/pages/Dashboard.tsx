@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { AlertCircle, BarChart2, RotateCw } from "lucide-react"
 import { getMyPolls } from "../services/poll.service"
 import PollCard from "../components/PollCard"
 import type { PollItem } from "../types/poll.types"
@@ -57,20 +58,7 @@ export default function Dashboard() {
                 <div className="error-wrapper">
                     <div className="error-card">
                         <div className="error-icon-wrapper">
-                            <svg
-                                width="28"
-                                height="28"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            >
-                                <circle cx="12" cy="12" r="10" />
-                                <line x1="12" y1="8" x2="12" y2="12" />
-                                <line x1="12" y1="16" x2="12.01" y2="16" />
-                            </svg>
+                            <AlertCircle size={28} strokeWidth={2.2} aria-hidden="true" />
                         </div>
 
                         <h2 className="error-title">Unable to Load Polls</h2>
@@ -84,21 +72,7 @@ export default function Dashboard() {
 
                         <div className="error-actions">
                             <button className="btn-retry" onClick={() => refetch()}>
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                >
-                                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                    <path d="M3 3v5h5" />
-                                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                                    <path d="M16 21h5v-5" />
-                                </svg>
+                                <RotateCw size={16} strokeWidth={2.2} aria-hidden="true" />
                                 Try Again
                             </button>
 
@@ -127,20 +101,7 @@ export default function Dashboard() {
             {polls.length === 0 ? (
                 <div className="dashboard-empty-card">
                     <div className="empty-icon-wrapper">
-                        <svg
-                            width="28"
-                            height="28"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <path d="M18 20V10" />
-                            <path d="M12 20V4" />
-                            <path d="M6 20v-6" />
-                        </svg>
+                        <BarChart2 size={28} strokeWidth={2} aria-hidden="true" />
                     </div>
                     <h3 className="empty-title">No Polls Created Yet</h3>
                     <p className="empty-subtitle">

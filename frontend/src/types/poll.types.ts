@@ -1,3 +1,5 @@
+import type { useCreatePollForm } from "../hooks/useCreatePollForm";
+
 interface TextQuestion {
     question: string;
     type: "TEXT";
@@ -28,6 +30,8 @@ export interface PublishedPoll {
     type: string;
     createdAt: string;
     expiresAt: string | null;
+    isPublished?: boolean;
+    isExpired: boolean;
     creator?: {
         id: string;
         username: string;
@@ -38,13 +42,15 @@ export interface PublishedPoll {
     };
 }
 
+export type PollFormApi = ReturnType<typeof useCreatePollForm>;
+
 export type CreatePollDetailsProps = {
-    form: any;
+    form: PollFormApi;
     onNext: () => void;
 };
 
 export type CreateQuestionsProps = {
-    form: any;
+    form: PollFormApi;
     onBack: () => void;
 };
 
@@ -54,6 +60,7 @@ export interface PollItem {
     title: string
     type: string
     isPublished: boolean
+    isExpired: boolean
     createdAt: string
     expiresAt?: string | null
 }
@@ -67,7 +74,7 @@ export interface PublishedPollCardProps {
 }
 
 export type QuestionCardProps = {
-    form: any;
+    form: PollFormApi;
     index: number;
     onRemove?: () => void;
     canRemove?: boolean;
@@ -101,6 +108,7 @@ export interface AnalyticsData {
     responseMode: string
     expiresAt: string | null
     isPublished: boolean
+    isExpired: boolean
     createdAt: string
     creator: {
         id: string
@@ -158,7 +166,7 @@ export interface PollData {
     expiresAt: string | null
     isPublished: boolean
     isExpired: boolean
-    isCreator: boolean
+    isCreator?: boolean
     createdAt: string
     creator: {
         id: string

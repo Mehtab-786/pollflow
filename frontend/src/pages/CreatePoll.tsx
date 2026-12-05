@@ -1,28 +1,11 @@
-import { useForm } from '@tanstack/react-form'
-import { pollSchema } from '../schema/poll';
+import type { AxiosError } from 'axios';
 import type { POLL } from '../types/poll.types';
 import CreatePollDetails from '../components/CreatePollDetails';
 import { useState } from 'react';
 import CreateQuestions from '../components/CreateQuestions';
 import { createPoll } from '../services/poll.service';
 import { useNavigate } from '@tanstack/react-router';
-
-
-const defaultPollValues: POLL = {
-    title: "",
-    responseMode: "AUTHENTICATED",
-    type: "POLL",
-    expiresAt: "",
-    questions: [],
-};
-
-export const defaultQuestion = {
-    question: "",
-    type: "MULTIPLE_CHOICE",
-    selectionMode: "SINGLE",
-    isRequired: false,
-    options: ["", "", "", ""],
-};
+import { useCreatePollForm } from '../hooks/useCreatePollForm';
 
 
 export default function CreatePoll() {
@@ -32,29 +15,9 @@ export default function CreatePoll() {
     const [serverError, setServerError] = useState<string | null>(null);
     const navigate = useNavigate();
 
-    const form = useForm({
-        defaultValues: defaultPollValues,
-
-        validators: {
-            onSubmit: pollSchema,
-        },
-
-        onSubmitInvalid: ({ formApi }) => {
-            const result = pollSchema.safeParse(formApi.state.values);
-            if (!result.success) {
-                const hasStep1Errors = result.error.issues.some((issue) =>
-                    ["title", "responseMode", "type"].includes(String(issue.path[0]))
-                );
-
-                if (hasStep1Errors) {
-                    setStep(1);
-                    return;
-                }
-            }
-            setStep(2);
-        },
-
-        onSubmit: async ({ value }) => {
+    const form = useCreatePollForm({
+        onStepChange: setStep,
+        onSubmitPoll: async (value) => {
             const finalExpiresAt =
                 value.expiresAt && value.expiresAt.trim() !== ""
                     ? new Date(value.expiresAt).toISOString()
@@ -75,11 +38,12 @@ export default function CreatePoll() {
                 } else {
                     setServerError(response?.message || "Failed to create poll");
                 }
-            } catch (error: any) {
+            } catch (error) {
                 console.error("Failed to create poll:", error);
+                const axiosErr = error as AxiosError<{ message?: string }>;
                 const message =
-                    error?.response?.data?.message ||
-                    error?.message ||
+                    axiosErr?.response?.data?.message ||
+                    axiosErr?.message ||
                     "Failed to create poll. Please try again.";
                 setServerError(message);
             } finally {

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { AxiosError } from 'axios'
+import { BarChart2, Check, Copy, Crown, Hourglass, Lock, Target, User } from 'lucide-react'
 import { getPollById } from '../services/poll.service'
 import { useAuthStore } from '../store/auth.store'
 import '../styles/poll.styles.css'
@@ -14,10 +16,9 @@ import type { PollData } from '../types/poll.types'
 export default function Poll() {
     const { pollId } = useParams({ from: '/polls/$pollId' })
     const navigate = useNavigate()
-    const { isAuthenticated } = useAuthStore()
+    const { isAuthenticated, user } = useAuthStore()
     const queryClient = useQueryClient()
 
-    const [viewMode, setViewMode] = useState<'questions' | 'result'>('questions')
     const [copied, setCopied] = useState<boolean>(false)
     const [answers, setAnswers] = useState<Record<string, string[]>>({})
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
@@ -39,40 +40,41 @@ export default function Poll() {
     })
 
     const error = queryError
-        ? ((queryError as any)?.response?.data?.message || (queryError as Error).message || 'Failed to load poll')
+        ? ((queryError as AxiosError<{ message?: string }>)?.response?.data?.message || queryError.message || 'Failed to load poll')
         : null
+
+    const viewMode: 'questions' | 'result' = poll?.isExpired ? 'result' : 'questions'
 
     useEffect(() => {
         if (!poll) return
 
         // If creator, automatically redirect to dedicated Analytics dashboard
-        if (poll.isCreator) {
+        const isCreator = Boolean(user?.id && poll.creator?.id === user.id)
+        if (isCreator) {
             navigate({
                 to: '/analytics/$pollId',
                 params: { pollId },
             })
-            return
         }
+    }, [poll, user?.id, pollId, navigate])
 
-        // If authenticated response mode and user is not logged in, redirect to login
-        if (poll.responseMode === 'AUTHENTICATED' && !isAuthenticated) {
-            navigate({
-                to: '/login',
-                search: { returnTo: `/polls/${pollId}` },
-            })
-            return
-        }
+    const requiresLoginToVote = poll?.responseMode === 'AUTHENTICATED' && !isAuthenticated
 
-        // If expired, show read-only result view (for non-owner)
-        if (poll.isExpired) {
-            setViewMode('result')
-        } else {
-            setViewMode('questions')
-        }
-    }, [poll, isAuthenticated, pollId, navigate])
+    const handleGoToLogin = () => {
+        navigate({
+            to: '/login',
+            search: { returnTo: `/polls/${pollId}` },
+        })
+    }
 
     const handleSubmitResponse = async () => {
         if (!pollId || !poll) return
+
+        if (poll.responseMode === 'AUTHENTICATED' && !isAuthenticated) {
+            toast.info('Please log in to vote on this poll.')
+            handleGoToLogin()
+            return
+        }
 
         const backendAnswers = Object.entries(answers).flatMap(([questionId, optionIds]) =>
             optionIds.map((optionId) => ({ questionId, optionId }))
@@ -95,17 +97,18 @@ export default function Poll() {
 
         try {
             setIsSubmitting(true)
-            const res = await submitPollResponse(pollId, { answers: backendAnswers })
+            const res = await submitPollResponse(pollId, { answers: backendAnswers }, poll.responseMode)
 
             if (res.success) {
                 setIsSubmitted(true)
                 queryClient.invalidateQueries({ queryKey: ['poll', pollId] })
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error(error)
+            const axiosErr = error as AxiosError<{ message?: string }>
             const errorMessage =
-                error?.response?.data?.message ||
-                error?.message ||
+                axiosErr?.response?.data?.message ||
+                axiosErr?.message ||
                 'Failed to submit response'
             toast.error(errorMessage)
         } finally {
@@ -169,9 +172,7 @@ export default function Poll() {
             <div className="poll-page-container">
                 <div className="poll-success-box">
                     <div className="poll-success-icon">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        <Check size={28} strokeWidth={2.5} aria-hidden="true" />
                     </div>
                     <h2 className="poll-success-title">Poll Response Submitted!</h2>
                     <p className="poll-success-desc">
@@ -200,9 +201,9 @@ export default function Poll() {
                 {/* Poll Header Card */}
                 <div className="poll-header-card">
                     <div className="poll-badges-row">
-                        {poll.isCreator && (
+                        {Boolean(user?.id && poll.creator?.id === user.id) && (
                             <span className="poll-badge badge-creator">
-                                👑 Creator View
+                                <Crown size={13} strokeWidth={2.2} aria-hidden="true" /> Creator View
                             </span>
                         )}
                         {poll.isExpired ? (
@@ -215,10 +216,26 @@ export default function Poll() {
                             </span>
                         )}
                         <span className="poll-badge badge-mode">
-                            {poll.responseMode === 'AUTHENTICATED' ? '🔒 Authenticated' : '👤 Anonymous'}
+                            {poll.responseMode === 'AUTHENTICATED' ? (
+                                <>
+                                    <Lock size={13} strokeWidth={2.2} aria-hidden="true" /> Authenticated
+                                </>
+                            ) : (
+                                <>
+                                    <User size={13} strokeWidth={2.2} aria-hidden="true" /> Anonymous
+                                </>
+                            )}
                         </span>
                         <span className="poll-badge badge-mode">
-                            {poll.type === 'QUIZ' ? '🎯 Quiz' : '📊 Poll'}
+                            {poll.type === 'QUIZ' ? (
+                                <>
+                                    <Target size={13} strokeWidth={2.2} aria-hidden="true" /> Quiz
+                                </>
+                            ) : (
+                                <>
+                                    <BarChart2 size={13} strokeWidth={2.2} aria-hidden="true" /> Poll
+                                </>
+                            )}
                         </span>
                     </div>
 
@@ -252,17 +269,12 @@ export default function Poll() {
                         >
                             {copied ? (
                                 <>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <polyline points="20 6 9 17 4 12" />
-                                    </svg>
+                                    <Check size={15} strokeWidth={2.5} aria-hidden="true" />
                                     Copied!
                                 </>
                             ) : (
                                 <>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                    </svg>
+                                    <Copy size={15} strokeWidth={2} aria-hidden="true" />
                                     Share Link
                                 </>
                             )}
@@ -273,7 +285,7 @@ export default function Poll() {
                 {/* Informational Banner */}
                 {poll.isExpired && (
                     <div className="poll-notice-banner banner-expired">
-                        <span className="banner-icon">⏳</span>
+                        <Hourglass size={16} strokeWidth={2.2} className="banner-icon" aria-hidden="true" />
                         <div>
                             <strong>Poll Closed:</strong> This poll is no longer accepting new submissions. Below are the final verified results.
                         </div>
@@ -296,10 +308,26 @@ export default function Poll() {
                         <span className="badge-dot" /> Live Poll
                     </span>
                     <span className="poll-badge badge-mode">
-                        {poll.responseMode === 'AUTHENTICATED' ? '🔒 Authenticated' : '👤 Anonymous'}
+                        {poll.responseMode === 'AUTHENTICATED' ? (
+                            <>
+                                <Lock size={13} strokeWidth={2.2} aria-hidden="true" /> Authenticated
+                            </>
+                        ) : (
+                            <>
+                                <User size={13} strokeWidth={2.2} aria-hidden="true" /> Anonymous
+                            </>
+                        )}
                     </span>
                     <span className="poll-badge badge-mode">
-                        {poll.type === 'QUIZ' ? '🎯 Quiz' : '📊 Poll'}
+                        {poll.type === 'QUIZ' ? (
+                            <>
+                                <Target size={13} strokeWidth={2.2} aria-hidden="true" /> Quiz
+                            </>
+                        ) : (
+                            <>
+                                <BarChart2 size={13} strokeWidth={2.2} aria-hidden="true" /> Poll
+                            </>
+                        )}
                     </span>
                 </div>
 
@@ -330,23 +358,37 @@ export default function Poll() {
                     >
                         {copied ? (
                             <>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
+                                <Check size={15} strokeWidth={2.5} aria-hidden="true" />
                                 Copied!
                             </>
                         ) : (
                             <>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                </svg>
+                                <Copy size={15} strokeWidth={2} aria-hidden="true" />
                                 Share Link
                             </>
                         )}
                     </button>
                 </div>
             </div>
+
+            {/* Login Required Notice for Active Authenticated Polls */}
+            {requiresLoginToVote && (
+                <div className="poll-notice-banner banner-creator" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                        <Lock size={16} strokeWidth={2.2} className="banner-icon" aria-hidden="true" />
+                        <div>
+                            <strong>Sign in required to vote:</strong> This poll only accepts votes from logged-in users.
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        className="poll-retry-btn"
+                        onClick={handleGoToLogin}
+                    >
+                        Log in to Vote
+                    </button>
+                </div>
+            )}
 
             {/* Questions Section Header */}
             <div className="results-section-header">
@@ -395,9 +437,7 @@ export default function Poll() {
                                             <span className={`poll-option-indicator ${isMulti ? 'square' : ''}`}>
                                                 {isSelected && !isMulti && <span className="poll-option-indicator-inner" />}
                                                 {isSelected && isMulti && (
-                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                                                        <polyline points="20 6 9 17 4 12" />
-                                                    </svg>
+                                                    <Check size={12} strokeWidth={3.5} aria-hidden="true" />
                                                 )}
                                             </span>
                                             <span className="poll-option-letter">{optionLetter}</span>
@@ -413,14 +453,24 @@ export default function Poll() {
 
             {/* Submit Button */}
             <div className="poll-submit-bar">
-                <button
-                    type="button"
-                    className="poll-submit-btn"
-                    disabled={isSubmitting}
-                    onClick={handleSubmitResponse}
-                >
-                    {isSubmitting ? 'Submitting...' : 'Submit'}
-                </button>
+                {requiresLoginToVote ? (
+                    <button
+                        type="button"
+                        className="poll-submit-btn"
+                        onClick={handleGoToLogin}
+                    >
+                        Log in to Vote
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        className="poll-submit-btn"
+                        disabled={isSubmitting}
+                        onClick={handleSubmitResponse}
+                    >
+                        {isSubmitting ? 'Submitting...' : 'Submit'}
+                    </button>
+                )}
             </div>
         </div>
     )

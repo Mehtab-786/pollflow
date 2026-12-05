@@ -57,13 +57,12 @@ const getMyPolls = async (req: Request, res: Response) => {
 
 const getPollById = async (req: Request, res: Response) => {
     const id = req.params.id;
-    const userId = req.userId ?? null;
 
     if (!id || typeof id !== "string") {
         throw new ApiError(400, "Poll ID is required");
     }
 
-    const poll = await pollService.getPollById(id, userId);
+    const poll = await pollService.getPollById(id);
 
     return sendResponse(res, 200, "Poll fetched successfully", {
         poll,

@@ -18,7 +18,7 @@ app.use(cors({ origin: CORS_ORIGIN, credentials: true }));
 // Express inbuilt middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser(process.env.COOKIE_SECRET || "pollflow-secret-key"));
+app.use(cookieParser(process.env.COOKIE_SECRET || "askello-secret-key"));
 
 
 app.use("/api/v1/auth", authRouter);

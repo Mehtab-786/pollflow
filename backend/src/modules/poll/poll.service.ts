@@ -1,5 +1,6 @@
 import prisma from "../../common/config/db.config.js";
 import ApiError from "../../common/utils/APIError.utils.js";
+import { syncPollExpiry, syncPollsExpiry } from "../../common/utils/pollExpiry.utils.js";
 import type { CreatePollInput } from "./poll.types.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type {
@@ -58,6 +59,7 @@ const createPoll = async ({
                     : "ANONYMOUS") as ResponseMode,
                 expiresAt: expiresAt ? new Date(expiresAt) : null,
                 isPublished: false,
+                isExpired: false,
                 type: (type === "QUIZ" ? "QUIZ" : "POLL") as PollType,
                 questions: {
                     create: questionsToCreate,
@@ -81,6 +83,7 @@ const createPoll = async ({
             responseMode: poll.responseMode,
             expiresAt: poll.expiresAt,
             isPublished: poll.isPublished,
+            isExpired: poll.isExpired,
             type: poll.type,
             questions: poll.questions.map((q) => ({
                 id: q.id,
@@ -108,6 +111,8 @@ const getPublishedPolls = async () => {
             type: true,
             createdAt: true,
             expiresAt: true,
+            isPublished: true,
+            isExpired: true,
             creator: {
                 select: {
                     id: true,
@@ -123,7 +128,7 @@ const getPublishedPolls = async () => {
         },
     });
 
-    return polls;
+    return syncPollsExpiry(polls);
 };
 
 const getMyPolls = async (userId: string) => {
@@ -140,14 +145,15 @@ const getMyPolls = async (userId: string) => {
             type: true,
             expiresAt: true,
             isPublished: true,
+            isExpired: true,
             createdAt: true,
         },
     });
 
-    return polls;
+    return syncPollsExpiry(polls);
 };
 
-const getPollById = async (pollId: string, userId?: string | null) => {
+const getPollById = async (pollId: string) => {
     if (!pollId) {
         throw new ApiError(400, "Poll ID is required");
     }
@@ -185,46 +191,15 @@ const getPollById = async (pollId: string, userId?: string | null) => {
             throw new ApiError(404, "Poll not found");
         }
 
-        const isExpired = Boolean(poll.expiresAt && new Date() > new Date(poll.expiresAt));
-        const isCreator = Boolean(userId && poll.creatorId === userId);
-
-        // 1. If user is the creator: no more checking, return full details
-        if (isCreator) {
-            return {
-                id: poll.id,
-                title: poll.title,
-                type: poll.type,
-                responseMode: poll.responseMode,
-                expiresAt: poll.expiresAt,
-                isPublished: poll.isPublished,
-                isExpired,
-                isCreator: true,
-                createdAt: poll.createdAt,
-                creator: poll.creator,
-                totalResponses: poll._count.responses,
-                questions: poll.questions.map((q) => ({
-                    id: q.id,
-                    question: q.question,
-                    position: q.position,
-                    isRequired: q.isRequired,
-                    type: q.type,
-                    selectionMode: q.selectionMode,
-                    options: q.options.map((opt) => ({
-                        id: opt.id,
-                        text: opt.text,
-                        votesCount: opt._count.answers,
-                    })),
-                })),
-            };
+        // 1. Draft polls are never accessible on the public poll endpoint
+        if (!poll.isPublished) {
+            throw new ApiError(403, "This poll has not been published yet");
         }
 
-        // 2. If expired and not published & user is not creator -> Reject / Not available
-        if (isExpired && !poll.isPublished) {
-            throw new ApiError(400, "Poll is not available");
-        }
+        const isExpired = await syncPollExpiry(poll);
 
-        // 3. If expired and published -> return results only (userId doesn't matter)
-        if (isExpired && poll.isPublished) {
+        // 2. If published and expired -> return results only
+        if (isExpired) {
             return {
                 id: poll.id,
                 title: poll.title,
@@ -233,7 +208,6 @@ const getPollById = async (pollId: string, userId?: string | null) => {
                 expiresAt: poll.expiresAt,
                 isPublished: true,
                 isExpired: true,
-                isCreator: false,
                 createdAt: poll.createdAt,
                 creator: poll.creator,
                 totalResponses: poll._count.responses,
@@ -253,16 +227,15 @@ const getPollById = async (pollId: string, userId?: string | null) => {
             };
         }
 
-        // 4. If not expired (published or unpublished direct-link) & not creator -> return questions & options only
+        // 3. If published and active -> return questions & options only
         return {
             id: poll.id,
             title: poll.title,
             type: poll.type,
             responseMode: poll.responseMode,
             expiresAt: poll.expiresAt,
-            isPublished: poll.isPublished,
+            isPublished: true,
             isExpired: false,
-            isCreator: false,
             createdAt: poll.createdAt,
             creator: poll.creator,
             questions: poll.questions.map((q) => ({
@@ -319,10 +292,10 @@ const publishPoll = async ({
         throw new ApiError(403, "You are not authorized to publish this poll");
     }
 
-    // 4. Verify poll is expired
-    const isExpired = Boolean(poll.expiresAt && new Date() > new Date(poll.expiresAt));
-    if (!isExpired) {
-        throw new ApiError(400, "Cannot publish poll before it has expired");
+    // 4. Verify poll is NOT expired (only active drafts can be published)
+    const isExpired = await syncPollExpiry(poll);
+    if (isExpired) {
+        throw new ApiError(400, "Cannot publish an expired poll");
     }
 
     // 5. Check if already published
@@ -336,6 +309,8 @@ const publishPoll = async ({
         data: { isPublished: true },
         select: {
             id: true,
+            isPublished: true,
+            isExpired: true,
         },
     });
 
@@ -398,6 +373,7 @@ const getPollAnalytics = async ({
         throw new ApiError(403, "You are not authorized to view this poll's analytics");
     }
 
+    const isExpired = await syncPollExpiry(poll);
     const totalResponses = poll._count.responses;
 
     const questions = poll.questions.map((q) => {
@@ -440,6 +416,7 @@ const getPollAnalytics = async ({
         responseMode: poll.responseMode,
         expiresAt: poll.expiresAt,
         isPublished: poll.isPublished,
+        isExpired,
         createdAt: poll.createdAt,
         creator: poll.creator,
         totalResponses,

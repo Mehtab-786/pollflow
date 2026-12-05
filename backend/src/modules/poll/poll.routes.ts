@@ -10,7 +10,6 @@ import {
 import validate from "../../common/middlewares/validate.middlewares.js";
 import { CreatePollDTO } from "./poll.dto.js";
 import { authenticateUser } from "../../common/middlewares/auth.middleware.js";
-import optionalAuthenticateUser from "../../common/middlewares/optionalAuthenticateUser.middleware.js";
 
 const router = Router();
 
@@ -24,8 +23,8 @@ router.get("/", getPublishedPolls);
 // Note: Placed before "/:id" so "me" is not parsed as a parameter ID
 router.get("/me", authenticateUser, getMyPolls);
 
-// 4. Get specific poll by ID if published (Public / Protected)
-router.get("/:id", optionalAuthenticateUser, getPollById);
+// 4. Get specific poll by ID (Public)
+router.get("/:id", getPollById);
 
 // 5. Publish a poll (Protected - Creator only)
 router.post("/:id/publish", authenticateUser, publishPoll);

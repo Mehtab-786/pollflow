@@ -1,5 +1,6 @@
 import prisma from "../../common/config/db.config.js";
 import ApiError from "../../common/utils/APIError.utils.js";
+import { syncPollExpiry } from "../../common/utils/pollExpiry.utils.js";
 import type { SubmitPollResponseParams } from "./response.types.js";
 import { emitPollVoteUpdate } from "./response.socket.js";
 
@@ -30,43 +31,53 @@ const submitPollResponse = async ({
             throw new ApiError(404, "Poll not found");
         }
 
-        // 3. Verify poll is not expired
-        const isExpired = Boolean(poll.expiresAt && new Date() > new Date(poll.expiresAt));
+        // 3. Verify poll is published and not expired
+        if (!poll.isPublished) {
+            throw new ApiError(400, "Poll is not published yet");
+        }
+
+        const isExpired = await syncPollExpiry(poll);
         if (isExpired) {
             throw new ApiError(400, "Poll has expired already");
         }
 
-        // 4. Response Mode Verification
+        // 4. Response Mode & One-User-One-Vote Verification
         if (poll.responseMode === "AUTHENTICATED") {
             if (!userId) {
                 throw new ApiError(401, "Authentication is required to vote on this poll");
             }
 
-            // Check if this user has already voted on this poll
+            // Enforce both account-level (respondentId) and browser-level (voterToken) deduplication
             const alreadyVoted = await prisma.response.findFirst({
                 where: {
                     pollId,
-                    respondentId: userId,
+                    OR: [
+                        { respondentId: userId },
+                        ...(voterToken ? [{ voterToken }] : []),
+                    ],
                 },
+                select: { id: true },
             });
 
             if (alreadyVoted) {
-                throw new ApiError(400, "You have already voted on this poll");
+                throw new ApiError(409, "You have already voted on this poll");
             }
         } else {
+            // Keep anonymous poll votes unlinked from user accounts even if voter is logged in
             userId = null;
 
-            // Check if this anonymous voter token has already voted on this poll
+            // Enforce browser-level (voterToken) deduplication
             if (voterToken) {
                 const alreadyVoted = await prisma.response.findFirst({
                     where: {
                         pollId,
                         voterToken,
                     },
+                    select: { id: true },
                 });
 
                 if (alreadyVoted) {
-                    throw new ApiError(400, "You have already voted on this poll");
+                    throw new ApiError(409, "You have already voted on this poll");
                 }
             }
         }
@@ -137,7 +148,7 @@ const submitPollResponse = async ({
                 data: {
                     pollId,
                     respondentId: userId ?? null,
-                    voterToken: poll.responseMode === "ANONYMOUS" ? voterToken ?? null : null,
+                    voterToken: voterToken ?? null,
                     answers: {
                         create: answersToCreate.map((ans) => ({
                             questionId: ans.questionId,
@@ -170,12 +181,11 @@ const submitPollResponse = async ({
         });
 
 
-        // 9. Return response summary
+        // 9. Return response summary (keep voterToken strictly in HttpOnly cookie)
         return {
             id: createdResponse.id,
             pollId: createdResponse.pollId,
             respondentId: createdResponse.respondentId,
-            voterToken: createdResponse.voterToken,
             createdAt: createdResponse.createdAt,
             answers: createdResponse.answers.map((ans) => ({
                 questionId: ans.questionId,

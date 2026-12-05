@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { AxiosError } from 'axios'
+import { ArrowLeft, BarChart2, Check, Copy, Crown, FileEdit, Lock, Target, User, Zap } from 'lucide-react'
 import { getPollAnalytics } from '../services/poll.service'
 import { refreshAuthToken } from '../services/api/axios'
 import { socket } from '../socket/socket'
@@ -33,7 +35,7 @@ export default function Analytics() {
     })
 
     const error = queryError
-        ? ((queryError as any)?.response?.data?.message || (queryError as Error).message || 'Failed to load poll analytics')
+        ? ((queryError as AxiosError<{ message?: string }>)?.response?.data?.message || queryError.message || 'Failed to load poll analytics')
         : null
 
     useEffect(() => {
@@ -84,13 +86,24 @@ export default function Analytics() {
             socket.connect()
         }
 
-        const handleAnalyticsUpdate = (data: any) => {
+        interface AnalyticsUpdateEvent {
+            pollId?: string
+            totalResponsesIncrement?: number
+            totalResponseIncrement?: number
+            answers?: Array<{
+                questionId: string
+                optionId?: string | null
+            }>
+            timestamp?: string
+        }
+
+        const handleAnalyticsUpdate = (data: AnalyticsUpdateEvent) => {
             queryClient.setQueryData<AnalyticsData>(['poll-analytics', pollId], (prev) => {
                 if (!prev) return prev
 
                 // Tally increments for options from answers in this vote
                 const optionVoteIncrements = new Map<string, number>()
-                data.answers?.forEach((ans: { optionId?: string | null }) => {
+                data.answers?.forEach((ans) => {
                     if (ans.optionId) {
                         optionVoteIncrements.set(
                             ans.optionId,
@@ -145,7 +158,7 @@ export default function Analytics() {
             socket.off('poll:analytics_update', handleAnalyticsUpdate)
             socket.emit('leave_poll_analytics', { pollId })
         }
-    }, [pollId])
+    }, [pollId, queryClient])
 
     const handleCopyVotingLink = () => {
         const publicUrl = `${window.location.origin}/polls/${pollId}`
@@ -190,7 +203,7 @@ export default function Analytics() {
         )
     }
 
-    const isExpired = Boolean(analytics.expiresAt && new Date() > new Date(analytics.expiresAt))
+    const isExpired = Boolean(analytics.isExpired || (analytics.expiresAt && new Date() >= new Date(analytics.expiresAt)))
     const totalResponses = analytics.totalResponses ?? 0
 
     // ── 3. Main Analytics Dashboard ───────────────────────────
@@ -215,10 +228,7 @@ export default function Analytics() {
                         transition: 'all 0.15s ease',
                     }}
                 >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="19" y1="12" x2="5" y2="12" />
-                        <polyline points="12 19 5 12 12 5" />
-                    </svg>
+                    <ArrowLeft size={14} strokeWidth={2.2} aria-hidden="true" />
                     Dashboard
                 </Link>
 
@@ -255,8 +265,13 @@ export default function Analytics() {
             <div className="poll-header-card">
                 <div className="poll-badges-row">
                     <span className="poll-badge badge-creator">
-                        👑 Creator Analytics
+                        <Crown size={13} strokeWidth={2.2} aria-hidden="true" /> Creator Analytics
                     </span>
+                    {!analytics.isPublished && (
+                        <span className="poll-badge badge-mode">
+                            <FileEdit size={13} strokeWidth={2.2} aria-hidden="true" /> Draft
+                        </span>
+                    )}
                     {isExpired ? (
                         <span className="poll-badge badge-expired">
                             <span className="badge-dot" /> Closed
@@ -267,10 +282,26 @@ export default function Analytics() {
                         </span>
                     )}
                     <span className="poll-badge badge-mode">
-                        {analytics.responseMode === 'AUTHENTICATED' ? '🔒 Authenticated' : '👤 Anonymous'}
+                        {analytics.responseMode === 'AUTHENTICATED' ? (
+                            <>
+                                <Lock size={13} strokeWidth={2.2} aria-hidden="true" /> Authenticated
+                            </>
+                        ) : (
+                            <>
+                                <User size={13} strokeWidth={2.2} aria-hidden="true" /> Anonymous
+                            </>
+                        )}
                     </span>
                     <span className="poll-badge badge-mode">
-                        {analytics.type === 'QUIZ' ? '🎯 Quiz' : '📊 Poll'}
+                        {analytics.type === 'QUIZ' ? (
+                            <>
+                                <Target size={13} strokeWidth={2.2} aria-hidden="true" /> Quiz
+                            </>
+                        ) : (
+                            <>
+                                <BarChart2 size={13} strokeWidth={2.2} aria-hidden="true" /> Poll
+                            </>
+                        )}
                     </span>
                 </div>
 
@@ -296,37 +327,37 @@ export default function Analytics() {
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        className={`poll-share-btn ${copied ? 'copied' : ''}`}
-                        onClick={handleCopyVotingLink}
-                        title="Copy public voter link"
-                    >
-                        {copied ? (
-                            <>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                Voting Link Copied!
-                            </>
-                        ) : (
-                            <>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                </svg>
-                                Copy Voting Link
-                            </>
-                        )}
-                    </button>
+                    {analytics.isPublished && (
+                        <button
+                            type="button"
+                            className={`poll-share-btn ${copied ? 'copied' : ''}`}
+                            onClick={handleCopyVotingLink}
+                            title="Copy public voter link"
+                        >
+                            {copied ? (
+                                <>
+                                    <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                                    Voting Link Copied!
+                                </>
+                            ) : (
+                                <>
+                                    <Copy size={15} strokeWidth={2} aria-hidden="true" />
+                                    Copy Voting Link
+                                </>
+                            )}
+                        </button>
+                    )}
                 </div>
             </div>
 
             {/* Creator Overview Banner */}
             <div className="poll-notice-banner banner-creator">
-                <span className="banner-icon">⚡</span>
+                <Zap size={16} strokeWidth={2.2} className="banner-icon" aria-hidden="true" />
                 <div>
-                    <strong>Real-Time Analytics Dashboard:</strong> Incoming votes are received and displayed live via WebSockets without refreshing. Share the public voting link to collect more responses.
+                    <strong>Real-Time Analytics Dashboard:</strong>{' '}
+                    {analytics.isPublished
+                        ? 'Incoming votes are received and displayed live via WebSockets without refreshing. Share the public voting link to collect more responses.'
+                        : 'This poll is currently a draft. Publish it from your Dashboard before sharing the voting link.'}
                 </div>
             </div>
 

@@ -1,4 +1,4 @@
-import { defaultQuestion } from "../pages/CreatePoll";
+import { defaultQuestion } from "../hooks/useCreatePollForm";
 import QuestionCard from "./QuestionCard";
 import "../styles/createPoll.styles.css";
 import type { CreateQuestionsProps } from "../types/poll.types";
@@ -10,7 +10,7 @@ export default function CreateQuestions({
 }: CreateQuestionsProps) {
 
     const handleAddQuestion = () => {
-        form.setFieldValue("questions", (prev: any) => [
+        form.setFieldValue("questions", (prev) => [
             ...prev,
             defaultQuestion
         ])
@@ -36,7 +36,7 @@ export default function CreateQuestions({
                     <form.Field
                         name="questions"
                         mode="array"
-                        children={(field: any) => {
+                        children={(field) => {
                             const questions = field.state.value || [];
                             const handleRemoveQuestion = (idx: number) => {
                                 field.removeValue(idx);
@@ -44,12 +44,12 @@ export default function CreateQuestions({
 
                             return (
                                 <>
-                                    {field.state.meta.errors.map((error: any, i: number) => (
+                                    {field.state.meta.errors.map((error, i) => (
                                         <div key={i} className="error" style={{ marginBottom: "12px" }}>
-                                            {typeof error === "string" ? error : error?.message}
+                                            {typeof error === "string" ? error : (error as { message?: string })?.message}
                                         </div>
                                     ))}
-                                    {questions.map((_: any, index: number) => (
+                                    {questions.map((_, index) => (
                                         <QuestionCard
                                             key={index}
                                             form={form}

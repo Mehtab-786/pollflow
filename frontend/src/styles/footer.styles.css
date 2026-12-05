@@ -1,0 +1,251 @@
+.app-footer {
+  width: 100%;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  color: var(--foreground);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  margin-top: 64px;
+}
+
+.footer-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 52px 32px 36px;
+}
+
+.footer-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  padding-bottom: 40px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Brand & Tally Motif ───────────────────────────────────────── */
+
+.footer-brand-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.footer-brand-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--foreground);
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.footer-brand-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.footer-brand-logo {
+  display: block;
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+}
+
+.footer-summary {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-body);
+  max-width: 38ch;
+}
+
+/* Signature polling bar motif — visual echo of live vote distribution */
+.footer-tally-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 240px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.footer-tally-track {
+  width: 100%;
+  height: 5px;
+  background: var(--selected);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.footer-tally-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--secondary);
+}
+
+.footer-tally-fill--lead {
+  width: 68%;
+  background: var(--primary);
+}
+
+.footer-tally-fill--mid {
+  width: 42%;
+  background: var(--input-border);
+}
+
+.footer-tally-fill--tail {
+  width: 22%;
+  background: var(--secondary);
+}
+
+/* ── Navigation Columns ────────────────────────────────────────── */
+
+.footer-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 32px;
+  justify-self: end;
+  width: 100%;
+  max-width: 360px;
+}
+
+.footer-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-nav-heading {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+  letter-spacing: -0.01em;
+}
+
+.footer-nav-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.footer-link {
+  display: inline-block;
+  font-size: 0.88rem;
+  font-weight: 450;
+  color: var(--nav-inactive);
+  text-decoration: none;
+  padding: 2px 0;
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.footer-link:hover {
+  color: var(--nav-active);
+}
+
+.footer-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ── Bottom Colophon Bar ───────────────────────────────────────── */
+
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 22px;
+  flex-wrap: wrap;
+}
+
+.footer-copyright {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.footer-bottom-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.footer-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.footer-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 11px;
+  font-size: 0.81rem;
+  font-weight: 500;
+  color: var(--text-body);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.footer-top-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary-hover);
+  background: var(--surface-hover);
+}
+
+.footer-top-btn:active {
+  background: var(--selected);
+  color: var(--primary-active);
+}
+
+.footer-top-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .footer-inner {
+    padding: 40px 20px 28px;
+  }
+
+  .footer-main {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-bottom: 28px;
+  }
+
+  .footer-nav-grid {
+    justify-self: start;
+    max-width: 100%;
+    gap: 24px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-link,
+  .footer-top-btn {
+    transition: none;
+  }
+}

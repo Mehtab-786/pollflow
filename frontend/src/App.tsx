@@ -30,7 +30,7 @@ function App() {
     return (
       <div className="app-loading-container">
         <div className="app-loading-spinner" />
-        <p className="app-loading-text">Loading PollFlow...</p>
+        <p className="app-loading-text">Loading Askello...</p>
       </div>
     )
   }

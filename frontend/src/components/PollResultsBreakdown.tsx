@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react'
 import type { PollResultsBreakdownProps } from '../types/poll.types'
 import '../styles/poll.styles.css'
 
@@ -8,7 +9,7 @@ const getVoteCount = (opt: { votesCount?: number; votes?: number }): number => {
 export default function PollResultsBreakdown({
     questions,
     title = 'Results Breakdown',
-    leadingBadgeText = '★ Leading',
+    leadingBadgeText = 'Leading',
 }: PollResultsBreakdownProps) {
     return (
         <>
@@ -70,6 +71,7 @@ export default function PollResultsBreakdown({
                                                     <span className="result-option-text">{opt.text}</span>
                                                     {isLeading && (
                                                         <span className="leading-badge">
+                                                            <Star size={10} strokeWidth={2.5} aria-hidden="true" />
                                                             {leadingBadgeText}
                                                         </span>
                                                     )}

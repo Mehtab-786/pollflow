@@ -1,189 +1,237 @@
-:root {
-  --nav-bg: rgba(255, 255, 255, 0.9);
-  --nav-border: #e4e4e7;
-  --nav-text-primary: #0a0a0a;
-  --nav-text-secondary: #525252;
-  --nav-text-muted: #a3a3a3;
-  --nav-btn-bg: #0a0a0a;
-  --nav-btn-hover: #262626;
-  --nav-danger: #dc2626;
-  --nav-danger-bg: #fef2f2;
-  --nav-danger-border: #fecaca;
-}
+/* Askello Floating Pill Navbar Styles — strictly using index.css :root tokens */
 
 .navbar {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-  width: 100%;
-  background: var(--nav-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--nav-border);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    padding: 12px clamp(20px, 3vw, 48px) 8px;
+    background: transparent;
+    pointer-events: none;
 }
 
 .navbar-container {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 0 32px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+    pointer-events: auto;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 1px clamp(28px, 5vw, 76px);
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid color-mix(in srgb, var(--border) 88%, var(--secondary));
+    border-radius: 999px;
+    box-shadow:
+        0 8px 24px -10px color-mix(in srgb, var(--foreground) 12%, transparent),
+        0 2px 6px -1px color-mix(in srgb, var(--primary) 8%, transparent);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-/* ── Brand / Logo ────────────────────────────────── */
-
+/* Brand Logo */
 .navbar-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--nav-text-primary);
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--foreground);
+    flex-shrink: 0;
+    padding: 2px 4px;
+    border-radius: 10px;
+    transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.brand-icon-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #0a0a0a;
-  color: #ffffff;
+.navbar-brand:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
 }
 
-.brand-icon {
-  width: 18px;
-  height: 18px;
+.navbar-brand:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
 }
 
-.brand-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--nav-text-primary);
+.navbar-brand-logo {
+    display: block;
+    height: 45px;
+    width: auto;
+    object-fit: contain;
 }
 
-/* ── Nav Links ───────────────────────────────────── */
-
+/* Center Navigation Links */
 .navbar-menu {
-  display: flex;
-  align-items: center;
-  gap: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
 }
 
 .navbar-links {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .nav-link {
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--nav-text-secondary);
-  text-decoration: none;
-  padding: 6px 4px;
-  position: relative;
-  transition: color 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 0.9625rem;
+    font-weight: 500;
+    color: var(--nav-inactive);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .nav-link:hover {
-  color: var(--nav-text-primary);
+    color: var(--foreground);
+    background: var(--nav-active-bg);
 }
 
 .nav-link.active {
-  color: var(--nav-text-primary);
-  font-weight: 600;
+    color: var(--primary-active);
+    background: var(--nav-active-bg);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
-.nav-link.active::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: var(--nav-text-primary);
-  border-radius: 2px;
+.nav-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
 }
 
-/* ── Right Actions ───────────────────────────────── */
-
+/* Right Actions */
 .navbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .nav-login-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 20px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #ffffff;
-  background: var(--nav-btn-bg);
-  border-radius: 999px;
-  text-decoration: none;
-  transition: background 0.15s ease, transform 0.1s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--card);
+    background: linear-gradient(135deg, var(--primary-active) 0%, var(--foreground) 100%);
+    border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--foreground));
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--foreground) 35%, transparent);
+    transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
 .nav-login-btn:hover {
-  background: var(--nav-btn-hover);
-  transform: translateY(-1px);
+    background: linear-gradient(135deg, var(--primary-hover) 0%, var(--primary-active) 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--primary-active) 40%, transparent);
+}
+
+.nav-login-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.nav-action-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
 }
 
 .nav-logout-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  font-family: inherit;
-  color: var(--nav-text-secondary);
-  background: transparent;
-  border: 1px solid var(--nav-border);
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--error);
+    background: color-mix(in srgb, var(--error) 6%, var(--card));
+    border: 1.5px solid color-mix(in srgb, var(--error) 45%, var(--border));
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 
 .nav-logout-btn:hover {
-  color: var(--nav-danger);
-  border-color: var(--nav-danger-border);
-  background: var(--nav-danger-bg);
+    color: var(--error);
+    background: color-mix(in srgb, var(--error) 12%, var(--card));
+    border-color: var(--error);
+    transform: translateY(-1px);
+}
+
+.nav-logout-btn:focus-visible {
+    outline: 2px solid var(--error);
+    outline-offset: 2px;
 }
 
 .nav-logout-icon {
-  width: 16px;
-  height: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--error);
+    flex-shrink: 0;
 }
 
-/* ── Responsive ──────────────────────────────────── */
+/* Tablet & Mobile Responsive */
+@media (max-width: 768px) {
+    .navbar {
+        padding: 10px 24px 6px;
+    }
 
-@media (max-width: 640px) {
-  .navbar-container {
-    padding: 0 16px;
-    height: 58px;
-  }
+    .navbar-container {
+        flex-wrap: wrap;
+        border-radius: 22px;
+        padding: 10px 28px;
+        gap: 10px;
+    }
 
-  .navbar-links {
-    gap: 14px;
-  }
+    .navbar-menu {
+        order: 3;
+        flex: 1 0 100%;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        scrollbar-width: none;
+    }
 
-  .nav-link {
-    font-size: 0.8rem;
-  }
+    .navbar-menu::-webkit-scrollbar {
+        display: none;
+    }
 
-  .brand-title {
-    font-size: 0.95rem;
-  }
+    .navbar-links {
+        gap: 4px;
+    }
+
+    .nav-link {
+        padding: 6px 14px;
+        font-size: 0.9025rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar-brand-logo {
+        height: 30px;
+    }
+
+    .nav-login-btn,
+    .nav-logout-btn {
+        padding: 7px 14px;
+        font-size: 0.8825rem;
+    }
 }

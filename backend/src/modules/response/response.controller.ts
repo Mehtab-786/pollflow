@@ -18,16 +18,12 @@ const submitResponse = async (req: Request, res: Response) => {
         throw new ApiError(400, "At least one answer is required");
     }
 
-    // Extract or issue signed voterToken for anonymous deduplication
+    // Extract or prepare signed voterToken for one-user-one-vote deduplication across all polls
     let voterToken = req.signedCookies?.voter_token as string | undefined;
+    const isNewVoterToken = !voterToken;
 
     if (!voterToken) {
         voterToken = crypto.randomUUID();
-        res.cookie("voter_token", voterToken, {
-            ...cookieOptions,
-            signed: true,
-            maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
-        });
     }
 
     const result = await responseService.submitPollResponse({
@@ -36,6 +32,14 @@ const submitResponse = async (req: Request, res: Response) => {
         voterToken,
         answers,
     });
+
+    if (isNewVoterToken) {
+        res.cookie("voter_token", voterToken, {
+            ...cookieOptions,
+            signed: true,
+            maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
+        });
+    }
 
     return sendResponse(res, 201, "Response submitted successfully", {
         response: result,

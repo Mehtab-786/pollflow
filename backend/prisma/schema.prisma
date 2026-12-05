@@ -57,6 +57,7 @@ model Poll {
   responseMode ResponseMode
   expiresAt    DateTime?
   isPublished  Boolean      @default(false)
+  isExpired    Boolean      @default(false)
   type         PollType
 
   createdAt    DateTime     @default(now())

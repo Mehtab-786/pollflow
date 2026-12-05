@@ -6,7 +6,7 @@
   margin: 0 auto;
   padding: 36px 24px 80px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: #0f172a;
+  color: var(--foreground);
   text-align: left;
   box-sizing: border-box;
 }
@@ -21,28 +21,28 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--selected);
+  color: var(--primary);
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-bottom: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--secondary);
 }
 
 .eyebrow-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6366f1;
+  background: var(--primary);
 }
 
 .published-polls-title-group h1 {
   font-size: 32px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--foreground);
   margin: 0 0 8px 0;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -50,7 +50,7 @@
 
 .published-polls-title-group p {
   font-size: 15px;
-  color: #64748b;
+  color: var(--text-muted);
   margin: 0;
   line-height: 1.5;
   max-width: 640px;
@@ -78,32 +78,32 @@
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--placeholder);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
   padding: 10px 38px 10px 40px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--card);
+  border: 1px solid var(--input-border);
   border-radius: 10px;
   font-size: 14px;
   font-family: inherit;
-  color: #0f172a;
+  color: var(--foreground);
   outline: none;
   box-sizing: border-box;
   transition: all 0.2s ease;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 
 .search-input::placeholder {
-  color: #94a3b8;
+  color: var(--placeholder);
 }
 
 .search-input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent);
 }
 
 .search-clear-btn {
@@ -111,7 +111,7 @@
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  background: #f1f5f9;
+  background: var(--surface-hover);
   border: none;
   border-radius: 50%;
   width: 20px;
@@ -119,15 +119,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0;
   transition: all 0.15s ease;
 }
 
 .search-clear-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: var(--selected);
+  color: var(--foreground);
 }
 
 .toolbar-filters {
@@ -141,30 +141,30 @@
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #64748b;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
   cursor: pointer;
   transition: all 0.18s ease;
   font-family: inherit;
 }
 
 .filter-btn:hover {
-  background: #f8fafc;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background: var(--surface-hover);
+  color: var(--foreground);
+  border-color: var(--input-border);
 }
 
 .filter-btn.active {
-  background: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
+  background: var(--primary);
+  color: var(--card);
+  border-color: var(--primary);
 }
 
 .polls-count-badge {
   font-size: 13px;
   font-weight: 500;
-  color: #64748b;
+  color: var(--text-muted);
   margin-left: auto;
 }
 
@@ -198,15 +198,15 @@
 
 /* ── Published Poll Card ────────────────────────────────── */
 .published-poll-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-height: 220px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 4%, transparent), 0 1px 2px color-mix(in srgb, var(--foreground) 2%, transparent);
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
   cursor: pointer;
@@ -215,14 +215,14 @@
 }
 
 .published-poll-card:hover {
-  border-color: #cbd5e1;
+  border-color: var(--input-border);
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 12px 28px -4px color-mix(in srgb, var(--foreground) 8%, transparent), 0 4px 8px -2px color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 
 .published-poll-card:focus-visible {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent);
 }
 
 /* Card Header */
@@ -239,14 +239,43 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  background: #f8fafc;
-  color: #475569;
+  background: var(--surface-hover);
+  color: var(--text-body);
   border-radius: 6px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
+}
+
+.poll-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.poll-status-active {
+  background: color-mix(in srgb, var(--success) 10%, var(--card));
+  color: var(--success);
+  border: 1px solid color-mix(in srgb, var(--success) 30%, var(--border));
+}
+
+.poll-status-expired {
+  background: color-mix(in srgb, var(--error) 8%, var(--card));
+  color: var(--error);
+  border: 1px solid color-mix(in srgb, var(--error) 28%, var(--border));
+}
+
+.poll-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
 }
 
 .poll-stats-pill {
@@ -254,19 +283,19 @@
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--selected);
+  color: var(--primary);
   border-radius: 9999px;
   font-size: 12px;
   font-weight: 600;
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--secondary);
 }
 
 /* Card Title */
 .published-poll-title {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--foreground);
   margin: 0 0 14px 0;
   line-height: 1.4;
   word-break: break-word;
@@ -278,7 +307,7 @@
 }
 
 .published-poll-card:hover .published-poll-title {
-  color: #4f46e5;
+  color: var(--primary);
 }
 
 /* Card Metadata */
@@ -288,7 +317,7 @@
   gap: 8px;
   margin-bottom: 20px;
   padding-top: 10px;
-  border-top: 1px solid #f8fafc;
+  border-top: 1px solid var(--border);
 }
 
 .poll-creator-item {
@@ -296,7 +325,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #334155;
+  color: var(--text-body);
   font-weight: 600;
 }
 
@@ -304,8 +333,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -316,7 +345,7 @@
 }
 
 .creator-name {
-  color: #0f172a;
+  color: var(--foreground);
 }
 
 .poll-expiry-item {
@@ -324,12 +353,12 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #64748b;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
 .poll-expiry-item svg {
-  color: #94a3b8;
+  color: var(--placeholder);
   flex-shrink: 0;
 }
 
@@ -338,7 +367,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--placeholder);
 }
 
 .poll-questions-count svg {
@@ -353,7 +382,7 @@
   gap: 12px;
   margin-top: auto;
   padding-top: 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border);
 }
 
 .btn-view-result {
@@ -361,8 +390,8 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #4f46e5;
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--card);
   padding: 9px 18px;
   border-radius: 9px;
   font-size: 13.5px;
@@ -370,15 +399,20 @@
   border: none;
   cursor: pointer;
   transition: all 0.18s ease;
-  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--primary) 20%, transparent);
   font-family: inherit;
   flex: 1;
 }
 
 .btn-view-result:hover {
-  background: #4338ca;
+  background: var(--primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.btn-view-result:active {
+  background: var(--primary-active);
+  transform: translateY(0);
 }
 
 .btn-view-result:hover .btn-arrow-icon {
@@ -395,10 +429,10 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--surface-hover);
+  color: var(--text-muted);
   border-radius: 9px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   cursor: pointer;
   transition: all 0.18s ease;
   flex-shrink: 0;
@@ -406,15 +440,15 @@
 }
 
 .btn-share-icon:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background: var(--selected);
+  color: var(--primary);
+  border-color: var(--secondary);
 }
 
 .btn-share-icon.copied {
-  background: #ecfdf5;
-  color: #059669;
-  border-color: #a7f3d0;
+  background: color-mix(in srgb, var(--success) 10%, var(--card));
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 30%, var(--border));
 }
 
 /* ── Loading Skeleton ──────────────────────────────────── */
@@ -427,9 +461,9 @@
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #f1f5f9 25%,
-    #e2e8f0 50%,
-    #f1f5f9 75%
+    var(--surface-hover) 25%,
+    var(--border) 50%,
+    var(--surface-hover) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite ease-in-out;
@@ -446,8 +480,8 @@
 }
 
 .skeleton-published-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -467,12 +501,12 @@
 .published-error-card {
   max-width: 480px;
   margin: 48px auto;
-  background: #ffffff;
-  border: 1px solid #fee2e2;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--error) 28%, var(--border));
   border-radius: 16px;
   padding: 40px 32px;
   text-align: center;
-  box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.08);
+  box-shadow: 0 10px 25px -5px color-mix(in srgb, var(--error) 8%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -481,20 +515,20 @@
 .published-error-icon {
   width: 52px;
   height: 52px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: color-mix(in srgb, var(--error) 8%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--error) 28%, var(--border));
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ef4444;
+  color: var(--error);
   margin-bottom: 18px;
 }
 
 /* ── Empty State ───────────────────────────────────────── */
 .published-empty-card {
-  background: #ffffff;
-  border: 1px dashed #cbd5e1;
+  background: var(--card);
+  border: 1px dashed var(--input-border);
   border-radius: 16px;
   padding: 64px 24px;
   text-align: center;
@@ -508,25 +542,25 @@
 .empty-icon-circle {
   width: 58px;
   height: 58px;
-  background: #f1f5f9;
+  background: var(--selected);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--primary);
   margin-bottom: 4px;
 }
 
 .empty-title {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--foreground);
   margin: 0;
 }
 
 .empty-subtitle {
   font-size: 14px;
-  color: #64748b;
+  color: var(--text-muted);
   max-width: 420px;
   margin: 0;
   line-height: 1.5;
@@ -534,19 +568,20 @@
 
 .btn-reset-filter {
   margin-top: 8px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--text-body);
   cursor: pointer;
   transition: all 0.15s ease;
   font-family: inherit;
 }
 
 .btn-reset-filter:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: var(--selected);
+  color: var(--foreground);
+  border-color: var(--input-border);
 }

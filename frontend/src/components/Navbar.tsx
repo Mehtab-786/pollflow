@@ -1,4 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
+import { LogIn, LogOut } from 'lucide-react'
+import askelloLogo from '../assets/Askello_Logo.png'
 import { useAuthStore } from '../store/auth.store'
 import { logout as apiLogout } from '../services/auth.service'
 import '../styles/Navbar.styles.css'
@@ -22,24 +24,9 @@ export default function Navbar() {
     return (
         <header className="navbar">
             <div className="navbar-container">
-                {/* Left: Brand Logo & Name */}
-                <Link to="/" className="navbar-brand">
-                    <div className="brand-icon-wrapper">
-                        <svg
-                            className="brand-icon"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <path d="M18 20V10" />
-                            <path d="M12 20V4" />
-                            <path d="M6 20v-6" />
-                        </svg>
-                    </div>
-                    <span className="brand-title">PollFlow</span>
+                {/* Left: Brand Logo */}
+                <Link to="/" className="navbar-brand" aria-label="Askello home">
+                    <img src={askelloLogo} alt="Askello" className="navbar-brand-logo" />
                 </Link>
 
                 {/* Center / Navigation Links */}
@@ -52,14 +39,14 @@ export default function Navbar() {
                         </li>
                         <li>
                             <Link to="/polls" activeOptions={{ exact: true }} activeProps={{ className: 'active' }} className="nav-link">
-                                Published Polls
+                                Explore
                             </Link>
                         </li>
                         {isAuthenticated && (
                             <>
                                 <li>
                                     <Link to="/create-poll" activeOptions={{ exact: true }} activeProps={{ className: 'active' }} className="nav-link">
-                                        Create Poll
+                                        Create
                                     </Link>
                                 </li>
                                 <li>
@@ -75,25 +62,14 @@ export default function Navbar() {
                 {/* Right: Actions (Login / Logout) */}
                 <div className="navbar-actions">
                     {isAuthenticated ? (
-                        <button className="nav-logout-btn" onClick={handleLogout} title="Log out">
-                            <svg
-                                className="nav-logout-icon"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            >
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                <polyline points="16 17 21 12 16 7" />
-                                <line x1="21" y1="12" x2="9" y2="12" />
-                            </svg>
+                        <button type="button" className="nav-logout-btn" onClick={handleLogout} title="Log out">
+                            <LogOut className="nav-logout-icon" strokeWidth={2} aria-hidden="true" />
                             <span>Logout</span>
                         </button>
                     ) : (
                         <Link to="/login" className="nav-login-btn">
-                            Login
+                            <LogIn className="nav-action-icon" strokeWidth={2} aria-hidden="true" />
+                            <span>Login</span>
                         </Link>
                     )}
                 </div>
