@@ -3,7 +3,7 @@ import {
     cookieOptions,
     ACCESS_TOKEN_MAX_AGE,
     REFRESH_TOKEN_MAX_AGE,
-} from "../constants/contant.js";
+} from "../constants/constants.js";
 
 const REFRESH_COOKIE_PATH = "/api/v1/auth";
 

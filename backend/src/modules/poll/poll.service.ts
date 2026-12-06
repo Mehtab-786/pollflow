@@ -153,81 +153,82 @@ const getMyPolls = async (userId: string) => {
     return syncPollsExpiry(polls);
 };
 
+const countVotesByOptionIds = async (
+    optionIds: string[]
+): Promise<Map<string, number>> => {
+    const counts = new Map<string, number>();
+    if (optionIds.length === 0) return counts;
+
+    const grouped = await prisma.responseAnswer.groupBy({
+        by: ["optionId"],
+        where: { optionId: { in: optionIds } },
+        _count: { _all: true },
+    });
+
+    for (const row of grouped) {
+        if (row.optionId) {
+            counts.set(row.optionId, row._count._all);
+        }
+    }
+
+    return counts;
+};
+
 const getPollById = async (pollId: string) => {
     if (!pollId) {
         throw new ApiError(400, "Poll ID is required");
     }
 
-        const poll = await prisma.poll.findUnique({
-            where: { id: pollId },
-            include: {
-                creator: {
-                    select: {
-                        id: true,
-                        username: true,
-                    },
+    const poll = await prisma.poll.findUnique({
+        where: { id: pollId },
+        select: {
+            id: true,
+            title: true,
+            type: true,
+            responseMode: true,
+            expiresAt: true,
+            isPublished: true,
+            isExpired: true,
+            createdAt: true,
+            creator: {
+                select: {
+                    id: true,
+                    username: true,
                 },
-                questions: {
-                    orderBy: { position: "asc" },
-                    include: {
-                        options: {
-                            select: {
-                                id: true,
-                                text: true,
-                                _count: {
-                                    select: { answers: true },
-                                },
-                            },
+            },
+            questions: {
+                orderBy: { position: "asc" },
+                select: {
+                    id: true,
+                    question: true,
+                    position: true,
+                    isRequired: true,
+                    type: true,
+                    selectionMode: true,
+                    options: {
+                        select: {
+                            id: true,
+                            text: true,
                         },
                     },
                 },
-                _count: {
-                    select: { responses: true },
-                },
             },
-        });
+        },
+    });
 
-        if (!poll) {
-            throw new ApiError(404, "Poll not found");
-        }
+    if (!poll) {
+        throw new ApiError(404, "Poll not found");
+    }
 
-        // 1. Draft polls are never accessible on the public poll endpoint
-        if (!poll.isPublished) {
-            throw new ApiError(403, "This poll has not been published yet");
-        }
+    // 1. Draft polls are never accessible on the public poll endpoint
+    if (!poll.isPublished) {
+        throw new ApiError(403, "This poll has not been published yet");
+    }
 
-        const isExpired = await syncPollExpiry(poll);
+    const isExpired = await syncPollExpiry(poll);
 
-        // 2. If published and expired -> return results only
-        if (isExpired) {
-            return {
-                id: poll.id,
-                title: poll.title,
-                type: poll.type,
-                responseMode: poll.responseMode,
-                expiresAt: poll.expiresAt,
-                isPublished: true,
-                isExpired: true,
-                createdAt: poll.createdAt,
-                creator: poll.creator,
-                totalResponses: poll._count.responses,
-                questions: poll.questions.map((q) => ({
-                    id: q.id,
-                    question: q.question,
-                    position: q.position,
-                    isRequired: q.isRequired,
-                    type: q.type,
-                    selectionMode: q.selectionMode,
-                    options: q.options.map((opt) => ({
-                        id: opt.id,
-                        text: opt.text,
-                        votesCount: opt._count.answers,
-                    })),
-                })),
-            };
-        }
-
-        // 3. If published and active -> return questions & options only
+    // 2. If published and active -> return questions & options immediately without counting votes
+    if (!isExpired) {
         return {
             id: poll.id,
             title: poll.title,
@@ -251,6 +252,40 @@ const getPollById = async (pollId: string) => {
                 })),
             })),
         };
+    }
+
+    // 3. If published and expired -> aggregate results in parallel using indexed columns
+    const optionIds = poll.questions.flatMap((q) => q.options.map((opt) => opt.id));
+    const [totalResponses, optionVotes] = await Promise.all([
+        prisma.response.count({ where: { pollId } }),
+        countVotesByOptionIds(optionIds),
+    ]);
+
+    return {
+        id: poll.id,
+        title: poll.title,
+        type: poll.type,
+        responseMode: poll.responseMode,
+        expiresAt: poll.expiresAt,
+        isPublished: true,
+        isExpired: true,
+        createdAt: poll.createdAt,
+        creator: poll.creator,
+        totalResponses,
+        questions: poll.questions.map((q) => ({
+            id: q.id,
+            question: q.question,
+            position: q.position,
+            isRequired: q.isRequired,
+            type: q.type,
+            selectionMode: q.selectionMode,
+            options: q.options.map((opt) => ({
+                id: opt.id,
+                text: opt.text,
+                votesCount: optionVotes.get(opt.id) ?? 0,
+            })),
+        })),
+    };
 };
 
 const publishPoll = async ({
@@ -268,53 +303,53 @@ const publishPoll = async ({
         throw new ApiError(401, "User ID is required");
     }
 
-    // 1. Verify user exists
-    const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { id: true },
+    // 1. Atomic single round-trip publish for creator-owned, active, unpublished polls
+    const now = new Date();
+    const published = await prisma.poll.updateMany({
+        where: {
+            id: pollId,
+            creatorId: userId,
+            isPublished: false,
+            isExpired: false,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        data: { isPublished: true },
     });
 
-    if (!user) {
-        throw new ApiError(404, "User not found");
+    if (published.count > 0) {
+        return {
+            id: pollId,
+            isPublished: true,
+            isExpired: false,
+        };
     }
 
-    // 2. Verify poll exists
+    // 2. Fallback lookup only when publish preconditions were not met
     const poll = await prisma.poll.findUnique({
         where: { id: pollId },
+        select: {
+            id: true,
+            creatorId: true,
+            isPublished: true,
+            isExpired: true,
+            expiresAt: true,
+        },
     });
 
     if (!poll) {
         throw new ApiError(404, "Poll not found");
     }
 
-    // 3. Verify user is the creator
     if (poll.creatorId !== userId) {
         throw new ApiError(403, "You are not authorized to publish this poll");
     }
 
-    // 4. Verify poll is NOT expired (only active drafts can be published)
     const isExpired = await syncPollExpiry(poll);
     if (isExpired) {
         throw new ApiError(400, "Cannot publish an expired poll");
     }
 
-    // 5. Check if already published
-    if (poll.isPublished) {
-        throw new ApiError(400, "Poll is already published");
-    }
-
-    // 6. Update isPublished to true
-    const updatedPoll = await prisma.poll.update({
-        where: { id: pollId },
-        data: { isPublished: true },
-        select: {
-            id: true,
-            isPublished: true,
-            isExpired: true,
-        },
-    });
-
-    return updatedPoll;
+    throw new ApiError(400, "Poll is already published");
 };
 
 const getPollAnalytics = async ({
@@ -332,32 +367,38 @@ const getPollAnalytics = async ({
         throw new ApiError(401, "User ID is required");
     }
 
-    // Single query fetch with creator details, counts, and questions
+    // 1. Fetch poll structure without nested _count subqueries
     const poll = await prisma.poll.findUnique({
         where: { id: pollId },
-        include: {
+        select: {
+            id: true,
+            title: true,
+            type: true,
+            responseMode: true,
+            expiresAt: true,
+            isPublished: true,
+            isExpired: true,
+            createdAt: true,
+            creatorId: true,
             creator: {
                 select: {
                     id: true,
                     username: true,
                 },
             },
-            _count: {
-                select: { responses: true }, // Total poll submissions
-            },
             questions: {
                 orderBy: { position: "asc" },
-                include: {
-                    _count: {
-                        select: { answers: true }, // Total answers for question
-                    },
+                select: {
+                    id: true,
+                    question: true,
+                    position: true,
+                    isRequired: true,
+                    type: true,
+                    selectionMode: true,
                     options: {
                         select: {
                             id: true,
                             text: true,
-                            _count: {
-                                select: { answers: true }, // Votes for option
-                            },
                         },
                     },
                 },
@@ -373,12 +414,30 @@ const getPollAnalytics = async ({
         throw new ApiError(403, "You are not authorized to view this poll's analytics");
     }
 
-    const isExpired = await syncPollExpiry(poll);
-    const totalResponses = poll._count.responses;
+    const questionIds = poll.questions.map((q) => q.id);
+    const optionIds = poll.questions.flatMap((q) => q.options.map((opt) => opt.id));
+
+    // 2. Fetch expiry sync, response count, and grouped answer tallies in parallel
+    const [isExpired, totalResponses, optionVotes, questionAnswerGroups] = await Promise.all([
+        syncPollExpiry(poll),
+        prisma.response.count({ where: { pollId } }),
+        countVotesByOptionIds(optionIds),
+        questionIds.length > 0
+            ? prisma.responseAnswer.groupBy({
+                  by: ["questionId"],
+                  where: { questionId: { in: questionIds } },
+                  _count: { _all: true },
+              })
+            : Promise.resolve([]),
+    ]);
+
+    const questionAnswersMap = new Map<string, number>(
+        questionAnswerGroups.map((row) => [row.questionId, row._count._all])
+    );
 
     const questions = poll.questions.map((q) => {
         const totalQuestionVotes = q.options.reduce(
-            (sum, opt) => sum + opt._count.answers,
+            (sum, opt) => sum + (optionVotes.get(opt.id) ?? 0),
             0
         );
 
@@ -390,9 +449,9 @@ const getPollAnalytics = async ({
             type: q.type,
             selectionMode: q.selectionMode,
             totalVotes: totalQuestionVotes,
-            totalAnswers: q._count.answers,
+            totalAnswers: questionAnswersMap.get(q.id) ?? 0,
             options: q.options.map((opt) => {
-                const votesCount = opt._count.answers;
+                const votesCount = optionVotes.get(opt.id) ?? 0;
                 const percentage =
                     totalQuestionVotes > 0
                         ? Number(((votesCount / totalQuestionVotes) * 100).toFixed(1))

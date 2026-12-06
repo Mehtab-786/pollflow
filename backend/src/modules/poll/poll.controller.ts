@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { sendResponse } from "../../common/utils/APIResponse.utils.js";
 import ApiError from "../../common/utils/APIError.utils.js";
+import { validatePollIdParam } from "../../common/utils/uuid.utils.js";
 import * as pollService from "./poll.service.js";
 
 const createPoll = async (req: Request, res: Response) => {
@@ -56,11 +57,7 @@ const getMyPolls = async (req: Request, res: Response) => {
 };
 
 const getPollById = async (req: Request, res: Response) => {
-    const id = req.params.id;
-
-    if (!id || typeof id !== "string") {
-        throw new ApiError(400, "Poll ID is required");
-    }
+    const id = validatePollIdParam(req.params.id);
 
     const poll = await pollService.getPollById(id);
 
@@ -70,16 +67,13 @@ const getPollById = async (req: Request, res: Response) => {
 };
 
 const publishPoll = async (req: Request, res: Response) => {
-    const pollId = req.params.id;
     const userId = req.userId;
 
     if (!userId) {
         throw new ApiError(401, "Unauthorized");
     }
 
-    if (!pollId || typeof pollId !== "string") {
-        throw new ApiError(400, "Poll ID is required");
-    }
+    const pollId = validatePollIdParam(req.params.id);
 
     const poll = await pollService.publishPoll({ pollId, userId });
 
@@ -90,16 +84,13 @@ const publishPoll = async (req: Request, res: Response) => {
 
 
 const getPollAnalytics = async (req: Request, res: Response) => {
-    const pollId = req.params.id;
     const userId = req.userId;
 
     if (!userId) {
         throw new ApiError(401, "Unauthorized");
     }
 
-    if (!pollId || typeof pollId !== "string") {
-        throw new ApiError(400, "Poll ID is required");
-    }
+    const pollId = validatePollIdParam(req.params.id);
 
     const analytics = await pollService.getPollAnalytics({ pollId, userId });
 
