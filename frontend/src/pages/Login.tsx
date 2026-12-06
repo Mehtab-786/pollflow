@@ -1,7 +1,8 @@
 import { useState } from "react"
+import type { AxiosError } from "axios"
 import * as authService from '../services/auth.service'
 import { useAuthStore } from "../store/auth.store"
-import { useNavigate, useSearch } from "@tanstack/react-router"
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router"
 import '../styles/auth.styles.css'
 import { toast } from "sonner"
 
@@ -12,6 +13,7 @@ export default function Login() {
     const [error, setError] = useState('')
 
     const navigate = useNavigate()
+    const router = useRouter()
     const search = useSearch({ strict: false }) as { returnTo?: string; redirect?: string }
     const returnTo = search?.returnTo || search?.redirect
     const { login } = useAuthStore()
@@ -22,17 +24,22 @@ export default function Login() {
         setError('')
 
         try {
-            let { success, data } = await authService.login({ email, password })
+            const { success, data } = await authService.login({ email, password })
 
             if (success) {
                 login(data)
                 toast.success(`Welcome back, ${data.username}!`)
-                navigate({ to: (returnTo || '/') as any })
+                if (returnTo && returnTo.startsWith('/')) {
+                    router.history.push(returnTo)
+                } else {
+                    navigate({ to: '/' })
+                }
             }
-        } catch (err: any) {
+        } catch (err) {
+            const axiosErr = err as AxiosError<{ message?: string }>
             const errorMessage =
-                err?.response?.data?.message ||
-                err?.message ||
+                axiosErr?.response?.data?.message ||
+                axiosErr?.message ||
                 'Invalid email or password'
             setError(errorMessage)
         } finally {

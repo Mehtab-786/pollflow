@@ -9,6 +9,7 @@ import { socket } from '../socket/socket'
 import PollResultsBreakdown from '../components/PollResultsBreakdown'
 import '../styles/poll.styles.css'
 import type { AnalyticsData } from '../types/poll.types'
+import { copyToClipboard } from '../utils/clipboard'
 
 
 export default function Analytics() {
@@ -157,14 +158,19 @@ export default function Analytics() {
             socket.off('connect_error', handleConnectError)
             socket.off('poll:analytics_update', handleAnalyticsUpdate)
             socket.emit('leave_poll_analytics', { pollId })
+            if (socket.connected) {
+                socket.disconnect()
+            }
         }
     }, [pollId, queryClient])
 
-    const handleCopyVotingLink = () => {
+    const handleCopyVotingLink = async () => {
         const publicUrl = `${window.location.origin}/polls/${pollId}`
-        navigator.clipboard.writeText(publicUrl)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
+        const success = await copyToClipboard(publicUrl)
+        if (success) {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        }
     }
 
     // ── 1. Loading State ──────────────────────────────────────
@@ -186,13 +192,12 @@ export default function Analytics() {
                 <div className="poll-error-box">
                     <h3>Unable to Load Analytics</h3>
                     <p>{error || 'Poll not found or unauthorized'}</p>
-                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '14px' }}>
+                    <div className="analytics-error-actions">
                         <button className="poll-retry-btn" onClick={() => refetch()}>
                             Try Again
                         </button>
                         <button
-                            className="poll-retry-btn"
-                            style={{ background: '#f1f5f9', color: '#475569' }}
+                            className="poll-retry-btn poll-retry-btn--secondary"
                             onClick={() => navigate({ to: '/dashboard' })}
                         >
                             Back to Dashboard
@@ -210,52 +215,17 @@ export default function Analytics() {
     return (
         <div className="poll-page-container">
             {/* Top Navigation Bar */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <Link
-                    to="/dashboard"
-                    style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '13px',
-                        fontWeight: 600,
-                        color: '#475569',
-                        textDecoration: 'none',
-                        padding: '6px 12px',
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        transition: 'all 0.15s ease',
-                    }}
-                >
+            <div className="analytics-topbar">
+                <Link to="/dashboard" className="analytics-back-link">
                     <ArrowLeft size={14} strokeWidth={2.2} aria-hidden="true" />
                     Dashboard
                 </Link>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="analytics-ws-wrap">
                     <span
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: isLiveConnected ? '#16a34a' : '#d97706',
-                            background: isLiveConnected ? '#f0fdf4' : '#fffbeb',
-                            border: `1px solid ${isLiveConnected ? '#bbf7d0' : '#fef3c7'}`,
-                            padding: '4px 10px',
-                            borderRadius: '9999px',
-                        }}
+                        className={`analytics-ws-badge ${isLiveConnected ? 'analytics-ws-badge--live' : 'analytics-ws-badge--connecting'}`}
                     >
-                        <span
-                            style={{
-                                width: '7px',
-                                height: '7px',
-                                borderRadius: '50%',
-                                background: isLiveConnected ? '#16a34a' : '#d97706',
-                                animation: isLiveConnected ? 'pulse 2s infinite' : 'none',
-                            }}
-                        />
+                        <span className="analytics-ws-dot" aria-hidden="true" />
                         {isLiveConnected ? 'Live Updates Active' : 'Connecting WebSocket...'}
                     </span>
                 </div>

@@ -2,6 +2,15 @@ import { Trash2 } from 'lucide-react';
 import '../styles/questionCard.styles.css';
 import type { QuestionCardProps } from '../types/poll.types';
 
+const getErrorText = (error: unknown) => {
+  if (typeof error === "string") return error;
+  if (error && typeof error === "object" && "message" in error) {
+    const msg = (error as { message?: unknown }).message;
+    return typeof msg === "string" ? msg : "";
+  }
+  return "";
+};
+
 
 export default function QuestionCard({
   form,
@@ -34,7 +43,7 @@ export default function QuestionCard({
       {/* Question Prompt */}
       <form.Field
         name={`questions[${index}].question`}
-        children={(field: any) => (
+        children={(field) => (
           <div className="question-field-group">
             <label className="question-label" htmlFor={field.name}>Question</label>
 
@@ -48,11 +57,14 @@ export default function QuestionCard({
               className={`question-input ${field.state.meta.errors?.length ? 'has-error' : ''}`}
             />
 
-            {field.state.meta.errors.map((error: any, i: number) => (
-              <div key={i} className="error question-error">
-                {typeof error === "string" ? error : error?.message}
-              </div>
-            ))}
+            {field.state.meta.errors.map((error, i) => {
+              const message = getErrorText(error);
+              return message ? (
+                <div key={i} className="error question-error">
+                  {message}
+                </div>
+              ) : null;
+            })}
           </div>
         )}
       />
@@ -61,7 +73,7 @@ export default function QuestionCard({
         {/* Type */}
         <form.Field
           name={`questions[${index}].type`}
-          children={(field: any) => (
+          children={(field) => (
             <div className="question-field-group">
               <label className="question-label" htmlFor={field.name}>Type</label>
 
@@ -69,7 +81,7 @@ export default function QuestionCard({
                 id={field.name}
                 name={field.name}
                 value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
+                onChange={(e) => field.handleChange(e.target.value as "MULTIPLE_CHOICE" | "TEXT")}
                 className="question-select"
               >
                 <option value="MULTIPLE_CHOICE">Multiple Choice</option>
@@ -82,7 +94,7 @@ export default function QuestionCard({
         {/* Selection Mode */}
         <form.Field
           name={`questions[${index}].selectionMode`}
-          children={(field: any) => (
+          children={(field) => (
             <div className="question-field-group">
               <label className="question-label" htmlFor={field.name}>Selection Mode</label>
 
@@ -90,7 +102,7 @@ export default function QuestionCard({
                 id={field.name}
                 name={field.name}
                 value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
+                onChange={(e) => field.handleChange(e.target.value as "SINGLE" | "MULTIPLE")}
                 className="question-select"
               >
                 <option value="SINGLE">Single</option>
@@ -104,7 +116,7 @@ export default function QuestionCard({
       {/* Required Checkbox */}
       <form.Field
         name={`questions[${index}].isRequired`}
-        children={(field: any) => (
+        children={(field) => (
           <div className="question-checkbox-group">
             <label className="question-checkbox-label">
               <input
@@ -130,7 +142,7 @@ export default function QuestionCard({
             <form.Field
               key={optIndex}
               name={`questions[${index}].options[${optIndex}]`}
-              children={(field: any) => (
+              children={(field) => (
                 <div className="question-option-item">
                   <div className="question-option-row">
                     <span className="question-option-badge">
@@ -149,11 +161,14 @@ export default function QuestionCard({
                       }`}
                     />
                   </div>
-                  {field.state.meta.errors.map((error: any, i: number) => (
-                    <div key={i} className="error question-error">
-                      {typeof error === "string" ? error : error?.message}
-                    </div>
-                  ))}
+                  {field.state.meta.errors.map((error, i) => {
+                    const message = getErrorText(error);
+                    return message ? (
+                      <div key={i} className="error question-error">
+                        {message}
+                      </div>
+                    ) : null;
+                  })}
                 </div>
               )}
             />
