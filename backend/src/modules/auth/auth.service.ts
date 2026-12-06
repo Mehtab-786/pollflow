@@ -3,34 +3,40 @@ import ApiError from '../../common/utils/APIError.utils.js';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../../common/utils/jwt.utils.js';
 import bcrypt from "bcrypt";
 import type { LoginInput, RegisterInput } from "./auth.types.js";
-import { SaltRounds } from '../../common/constants/contant.js';
+import { SaltRounds } from '../../common/constants/constants.js';
 
 
 const register = async ({ username, email, password }: RegisterInput) => {
+    const hashedPassword = await bcrypt.hash(password, SaltRounds);
 
-    const isUserExist = await prisma.user.findUnique({ where: { email } });
-
-    if (isUserExist) {
-        throw new ApiError(409, 'Email already registered')
-    };
-
-    let hashedPassword = await bcrypt.hash(password, SaltRounds)
-
-    const user = await prisma.user.create({
-        data: { email, passwordHash: hashedPassword, username }, select: {
-            id: true,
-            username: true,
-            email: true,
-            createdAt: true,
+    let user;
+    try {
+        user = await prisma.user.create({
+            data: { email, passwordHash: hashedPassword, username },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                createdAt: true,
+            },
+        });
+    } catch (err) {
+        if (
+            err &&
+            typeof err === "object" &&
+            "code" in err &&
+            (err as { code?: unknown }).code === "P2002"
+        ) {
+            throw new ApiError(409, "Email already registered");
         }
-    })
+        throw err;
+    }
 
     const accessToken = generateAccessToken({ id: user.id });
     const refreshToken = generateRefreshToken({ id: user.id, email: user.email });
 
     return { user, accessToken, refreshToken };
-
-}
+};
 
 const login = async ({ email, password }: LoginInput) => {
     const user = await prisma.user.findUnique({
@@ -85,10 +91,15 @@ const refresh = async (token?: string) => {
         throw new ApiError(401, "Invalid refresh token payload");
     }
 
-    // Verify user still exists in the database
+    // Verify user still exists in the database and return user profile to avoid extra /auth/me call
     const user = await prisma.user.findUnique({
         where: { id: decoded.id },
-        select: { id: true, email: true },
+        select: {
+            id: true,
+            username: true,
+            email: true,
+            createdAt: true,
+        },
     });
 
     if (!user) {
@@ -104,7 +115,7 @@ const refresh = async (token?: string) => {
         email: user.email,
     });
 
-    return { accessToken, refreshToken };
+    return { user, accessToken, refreshToken };
 };
 
 const me = async (userId: string) => {

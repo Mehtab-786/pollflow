@@ -15,13 +15,26 @@ const submitPollResponse = async ({
         throw new ApiError(400, "Poll ID is required");
     }
 
-        // 2. Fetch poll with its questions and options
+        // 2. Fetch minimal poll metadata & question/option IDs needed for validation
         const poll = await prisma.poll.findUnique({
             where: { id: pollId },
-            include: {
+            select: {
+                id: true,
+                isPublished: true,
+                isExpired: true,
+                expiresAt: true,
+                responseMode: true,
                 questions: {
-                    include: {
-                        options: true,
+                    select: {
+                        id: true,
+                        question: true,
+                        isRequired: true,
+                        selectionMode: true,
+                        options: {
+                            select: {
+                                id: true,
+                            },
+                        },
                     },
                 },
             },
@@ -41,45 +54,14 @@ const submitPollResponse = async ({
             throw new ApiError(400, "Poll has expired already");
         }
 
-        // 4. Response Mode & One-User-One-Vote Verification
+        // 4. Response Mode check (one-user-one-vote deduplication enforced atomically via unique DB constraints)
         if (poll.responseMode === "AUTHENTICATED") {
             if (!userId) {
                 throw new ApiError(401, "Authentication is required to vote on this poll");
             }
-
-            // Enforce both account-level (respondentId) and browser-level (voterToken) deduplication
-            const alreadyVoted = await prisma.response.findFirst({
-                where: {
-                    pollId,
-                    OR: [
-                        { respondentId: userId },
-                        ...(voterToken ? [{ voterToken }] : []),
-                    ],
-                },
-                select: { id: true },
-            });
-
-            if (alreadyVoted) {
-                throw new ApiError(409, "You have already voted on this poll");
-            }
         } else {
             // Keep anonymous poll votes unlinked from user accounts even if voter is logged in
             userId = null;
-
-            // Enforce browser-level (voterToken) deduplication
-            if (voterToken) {
-                const alreadyVoted = await prisma.response.findFirst({
-                    where: {
-                        pollId,
-                        voterToken,
-                    },
-                    select: { id: true },
-                });
-
-                if (alreadyVoted) {
-                    throw new ApiError(409, "You have already voted on this poll");
-                }
-            }
         }
 
         // 5. Validate submitted questions & options
@@ -142,9 +124,10 @@ const submitPollResponse = async ({
             (ans) => ans.questionId && (ans.optionId || ans.optionId === null)
         );
 
-        // 7. Execute in a Prisma database transaction
-        const createdResponse = await prisma.$transaction(async (tx) => {
-            const response = await tx.response.create({
+        // 7. Single atomic nested write; catch P2002 on unique(pollId, respondentId / voterToken)
+        let createdResponse;
+        try {
+            createdResponse = await prisma.response.create({
                 data: {
                     pollId,
                     respondentId: userId ?? null,
@@ -156,19 +139,30 @@ const submitPollResponse = async ({
                         })),
                     },
                 },
-                include: {
+                select: {
+                    id: true,
+                    pollId: true,
+                    respondentId: true,
+                    createdAt: true,
                     answers: {
                         select: {
-                            id: true,
                             questionId: true,
                             optionId: true,
                         },
                     },
                 },
             });
-
-            return response;
-        });
+        } catch (err) {
+            if (
+                err &&
+                typeof err === "object" &&
+                "code" in err &&
+                (err as { code?: unknown }).code === "P2002"
+            ) {
+                throw new ApiError(409, "You have already voted on this poll");
+            }
+            throw err;
+        }
 
         // 8. Broadcast real-time update to active analytics listeners (if any)
         emitPollVoteUpdate(pollId, {

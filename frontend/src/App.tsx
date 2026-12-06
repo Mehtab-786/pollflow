@@ -26,15 +26,6 @@ function App() {
     }
   }, [isAuthenticated])
 
-  if (!isInitialized) {
-    return (
-      <div className="app-loading-container">
-        <div className="app-loading-spinner" />
-        <p className="app-loading-text">Loading Askello...</p>
-      </div>
-    )
-  }
-
   return (
     <RouterProvider router={router} context={{ isAuthenticated, isInitialized }} />
   )

@@ -3,9 +3,9 @@ import { useNavigate } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 import type { AxiosError } from "axios"
 import { Calendar, Check, Send, Share2 } from "lucide-react"
-import { publishPoll } from "../services/poll.service"
+import { getPollAnalytics, publishPoll } from "../services/poll.service"
 import { toast } from "sonner"
-import type { PollCardProps } from "../types/poll.types"
+import type { AnalyticsData, PollCardProps } from "../types/poll.types"
 import { copyToClipboard } from "../utils/clipboard"
 
 
@@ -53,6 +53,17 @@ export default function PollCard({ poll }: PollCardProps) {
         }
     }
 
+    const handlePrefetchAnalytics = () => {
+        queryClient.prefetchQuery({
+            queryKey: ['poll-analytics', poll.id],
+            queryFn: async () => {
+                const res = await getPollAnalytics(poll.id)
+                const data: AnalyticsData = res?.data?.analytics || res?.analytics || res
+                return data
+            },
+        })
+    }
+
     return (
         <div className="poll-card">
             {/* Top Row: Title (Left) & Status (Right: Expired or Ongoing) */}
@@ -94,6 +105,8 @@ export default function PollCard({ poll }: PollCardProps) {
                     <button
                         type="button"
                         className="btn-analytics-card"
+                        onMouseEnter={handlePrefetchAnalytics}
+                        onFocus={handlePrefetchAnalytics}
                         onClick={() => {
                             navigate({
                                 to: '/analytics/$pollId',

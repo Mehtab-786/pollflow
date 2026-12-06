@@ -15,7 +15,7 @@ const toLocalDateTimeStr = (date: Date) =>
     `${toLocalDateStr(date)}T${toLocalTimeStr(date)}`;
 
 const formatExpiryPreview = (value: string) => {
-    if (!value) return "No expiration — stays open until you close it";
+    if (!value) return "Defaults to 24 hours after creation if left blank";
     const parsed = new Date(value);
     if (Number.isNaN(parsed.getTime())) return "Invalid date or time";
     return `Closes ${parsed.toLocaleString(undefined, {
@@ -231,7 +231,7 @@ export default function CreatePollDetails({
                         return (
                             <div className="create-poll-field">
                                 <label className="create-poll-label" htmlFor={`${field.name}-date`}>
-                                    Expires At
+                                    <span>Expires At</span>
                                 </label>
 
                                 <div className="expiry-picker-card">
