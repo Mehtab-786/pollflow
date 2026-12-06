@@ -1,14 +1,28 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, BarChart2, Check, Clock, FileText, Share2, Target, Users } from 'lucide-react'
-import type { PublishedPollCardProps } from '../types/poll.types'
+import { getPollById } from '../services/poll.service'
+import type { PollData, PublishedPollCardProps } from '../types/poll.types'
 import { copyToClipboard } from '../utils/clipboard'
 
 
 
 export default function PublishedPollCard({ poll }: PublishedPollCardProps) {
     const navigate = useNavigate()
+    const queryClient = useQueryClient()
     const [copied, setCopied] = useState(false)
+
+    const handlePrefetchPoll = () => {
+        queryClient.prefetchQuery({
+            queryKey: ['poll', poll.id],
+            queryFn: async () => {
+                const res = await getPollById(poll.id)
+                const data: PollData = res?.data?.poll || res?.poll || res
+                return data
+            },
+        })
+    }
 
     const handleViewResult = () => {
         navigate({
@@ -46,6 +60,8 @@ export default function PublishedPollCard({ poll }: PublishedPollCardProps) {
         <article
             className="published-poll-card"
             onClick={handleViewResult}
+            onMouseEnter={handlePrefetchPoll}
+            onFocus={handlePrefetchPoll}
             tabIndex={0}
             role="button"
             aria-label={isExpired ? `View results for ${poll.title}` : `Vote on ${poll.title}`}

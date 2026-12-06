@@ -13,7 +13,11 @@ export const Route = createFileRoute('/(auth)/login')({
   }),
   beforeLoad: ({ context, search }) => {
     if (context.isAuthenticated) {
-      throw redirect({ to: (search.returnTo || search.redirect || '/') as any })
+      const target = search.returnTo || search.redirect
+      if (target && target.startsWith('/')) {
+        throw redirect({ href: target })
+      }
+      throw redirect({ to: '/' })
     }
   },
   component: Login,

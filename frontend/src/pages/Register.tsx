@@ -1,7 +1,8 @@
 import { useState } from "react"
+import type { AxiosError } from "axios"
 import * as authService from '../services/auth.service'
 import { useAuthStore } from "../store/auth.store"
-import { useNavigate, useSearch } from "@tanstack/react-router"
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router"
 import { toast } from "sonner"
 import '../styles/auth.styles.css'
 
@@ -13,6 +14,7 @@ export default function Register() {
     const [error, setError] = useState('')
 
     const navigate = useNavigate()
+    const router = useRouter()
     const search = useSearch({ strict: false }) as { returnTo?: string; redirect?: string }
     const returnTo = search?.returnTo || search?.redirect
     const { login } = useAuthStore()
@@ -23,17 +25,22 @@ export default function Register() {
         setError('')
 
         try {
-            let { success, data } = await authService.register({ username, email, password })
+            const { success, data } = await authService.register({ username, email, password })
 
             if (success) {
                 login(data)
                 toast.success(`Account created successfully! Welcome, ${data.username}!`)
-                navigate({ to: (returnTo || '/') as any })
+                if (returnTo && returnTo.startsWith('/')) {
+                    router.history.push(returnTo)
+                } else {
+                    navigate({ to: '/' })
+                }
             }
-        } catch (err: any) {
+        } catch (err) {
+            const axiosErr = err as AxiosError<{ message?: string }>
             const errorMessage =
-                err?.response?.data?.message ||
-                err?.message ||
+                axiosErr?.response?.data?.message ||
+                axiosErr?.message ||
                 'Registration failed. Please check your credentials.'
             setError(errorMessage)
         } finally {

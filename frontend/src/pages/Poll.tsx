@@ -10,6 +10,7 @@ import { submitPollResponse } from '../services/response.service'
 import { toast } from 'sonner'
 import PollResultsBreakdown from '../components/PollResultsBreakdown'
 import type { PollData } from '../types/poll.types'
+import { copyToClipboard } from '../utils/clipboard'
 
 
 
@@ -102,6 +103,7 @@ export default function Poll() {
             if (res.success) {
                 setIsSubmitted(true)
                 queryClient.invalidateQueries({ queryKey: ['poll', pollId] })
+                queryClient.invalidateQueries({ queryKey: ['published-polls'] })
             }
         } catch (error) {
             console.error(error)
@@ -133,10 +135,12 @@ export default function Poll() {
 
 
 
-    const handleCopyLink = () => {
-        navigator.clipboard.writeText(window.location.href)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
+    const handleCopyLink = async () => {
+        const success = await copyToClipboard(window.location.href)
+        if (success) {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        }
     }
 
     // ── 1. Loading State ──────────────────────────────────────

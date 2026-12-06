@@ -35,7 +35,7 @@ export default function PublishedPolls() {
                             </div>
                             <div className="skeleton-shimmer" style={{ width: '90%', height: '22px', marginTop: '4px' }} />
                             <div className="skeleton-shimmer" style={{ width: '60%', height: '20px' }} />
-                            <div style={{ marginTop: 'auto', paddingTop: '16px', display: 'flex', gap: '8px', borderTop: '1px solid #f1f5f9' }}>
+                            <div className="skeleton-published-footer">
                                 <div className="skeleton-shimmer" style={{ flex: 1, height: '38px', borderRadius: '9px' }} />
                                 <div className="skeleton-shimmer" style={{ width: '38px', height: '38px', borderRadius: '9px' }} />
                             </div>
