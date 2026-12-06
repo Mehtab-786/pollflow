@@ -1,8 +1,9 @@
-import { createFileRoute, redirect, Outlet } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import AuthenticatedLayout from '../../../components/AuthenticatedLayout'
 
 export const Route = createFileRoute('/_app/_authenticated')({
   beforeLoad: ({ context, location }) => {
-    if (!context.isAuthenticated) {
+    if (context.isInitialized && !context.isAuthenticated) {
       throw redirect({
         to: '/login',
         search: {
@@ -12,5 +13,5 @@ export const Route = createFileRoute('/_app/_authenticated')({
       })
     }
   },
-  component: () => <Outlet />,
+  component: AuthenticatedLayout,
 })

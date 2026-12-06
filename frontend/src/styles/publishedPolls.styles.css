@@ -585,3 +585,11 @@
   color: var(--foreground);
   border-color: var(--input-border);
 }
+
+.skeleton-published-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+}

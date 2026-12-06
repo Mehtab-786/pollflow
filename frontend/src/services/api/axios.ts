@@ -1,4 +1,4 @@
-import axios, { type InternalAxiosRequestConfig } from "axios";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "../../store/auth.store";
 
 interface CustomRequestConfig extends InternalAxiosRequestConfig {
@@ -42,10 +42,14 @@ export const refreshAuthToken = async (): Promise<void> => {
     if (!refreshPromise) {
         refreshPromise = (async () => {
             try {
-                await apiClient.post("/auth/refresh", null, { timeout: 30000 });
-            } catch (err: any) {
+                const { data } = await apiClient.post("/auth/refresh", null, { timeout: 30000 });
+                if (data?.success && data?.data) {
+                    useAuthStore.getState().login(data.data);
+                }
+            } catch (err) {
+                const axiosErr = err as AxiosError;
                 // Only log out if refresh token is rejected as unauthorized (expired, revoked, or missing)
-                if (err.response?.status === 401 || err.response?.status === 403) {
+                if (axiosErr.response?.status === 401 || axiosErr.response?.status === 403) {
                     useAuthStore.getState().logout();
                 }
                 throw err;
