@@ -28,12 +28,12 @@ const refresh = async (req: Request, res: Response) => {
     const token = req.cookies?.refreshToken;
 
     // 2. Call the refresh service
-    const { accessToken, refreshToken } = await authService.refresh(token);
+    const { user, accessToken, refreshToken } = await authService.refresh(token);
 
     // 3. Set updated cookies
     setAuthCookies(res, accessToken, refreshToken);
 
-    return sendResponse(res, 200, "Token refreshed successfully", null);
+    return sendResponse(res, 200, "Token refreshed successfully", user);
 };
 
 const logout = async (req: Request, res: Response) => {
